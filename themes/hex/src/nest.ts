@@ -16,7 +16,9 @@ const MAX_RINGS = 4;
  * Edit mode (`editing`, set by the app's page editor): the widgets are inert,
  * each element becomes a "Move" button and the free cells appear dashed;
  * choosing an element then a cell fires `eria-place {element, cell}` (two of
- * them for a swap), which the app saves in the element's options.
+ * them for a swap), which the app saves in the element's options; a free cell
+ * chosen with no element fires `eria-add {cell}`: the app offers its "Add"
+ * palette and puts the new element there.
  */
 export class HexNest extends LitElement {
 	static properties = {
@@ -266,8 +268,9 @@ export class HexNest extends LitElement {
 	}
 
 	#drop(cell: Cell) {
+		// Nothing chosen: the app opens its "Add" palette for this cell.
 		if (!this.selected) {
-			this.status = t('chooseFirst');
+			this.dispatchEvent(new CustomEvent('eria-add', { detail: { cell }, bubbles: true, composed: true }));
 			return;
 		}
 		const id = this.selected;
@@ -353,9 +356,9 @@ export class HexNest extends LitElement {
 				${elements.map((e, i) => this.#element(e, i))}
 				${free.map(
 					(c) => html`<div class="slot" style=${this.#at(c)}>
-						<button class="free" @click=${() => this.#drop(c)} aria-disabled=${this.selected ? 'false' : 'true'}>
+						<button class="free" @click=${() => this.#drop(c)}>
 							${hexFrame()}<span class="hint" aria-hidden="true">+</span>
-							<span class="vh">${t('freeCell', { n: ringOf(c) })}</span>
+							<span class="vh">${t(this.selected ? 'freeCell' : 'addHere', { n: ringOf(c) })}</span>
 						</button>
 					</div>`
 				)}
