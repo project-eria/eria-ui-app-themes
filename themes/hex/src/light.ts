@@ -1,0 +1,111 @@
+import { html, nothing } from '/_sdk/eria-widgets.js';
+import { HexDevice } from './base';
+import { detailDialog, rangeControl } from './detail';
+import { m, t } from './i18n';
+import type { ThingHandle } from './base';
+
+export interface Member {
+	label: string;
+	thing: ThingHandle;
+}
+
+/**
+ * Light (LightBasic, LightDimmer): the tile switches it (`toggle`); the detail
+ * sets the brightness (`fade`, when the light is dimmable) and lists the
+ * lights of the group, room by room (`members`).
+ */
+export class HexLight extends HexDevice {
+	static properties = {
+		...HexDevice.properties,
+		dimmable: { type: Boolean },
+		members: { attribute: false }
+	};
+
+	/** Dimmable even without schemas (stories); otherwise read from `brightness` in schemas. */
+	declare dimmable: boolean;
+	/** Lights of the group, shown as on/off rows in the detail. */
+	declare members: Member[];
+
+	constructor() {
+		super();
+		this.category = 'light';
+		this.icon = 'light';
+		this.dimmable = false;
+		this.members = [];
+	}
+
+	get #isDimmable() {
+		return this.dimmable || 'brightness' in this.schemas;
+	}
+
+	protected watched() {
+		return this.#isDimmable ? ['on', 'brightness'] : ['on'];
+	}
+
+	#level(): number | undefined {
+		const b = this.values.brightness;
+		return typeof b === 'number' ? Math.round(b) : undefined;
+	}
+
+	#state(): string {
+		if (!this.online) return t('offline');
+		const on = this.values.on;
+		if (typeof on !== 'boolean') return m.no_value();
+		if (!on) return m.light_off();
+		const level = this.#level();
+		return this.#isDimmable && level !== undefined ? m.light_on_at({ level: `${level} %` }) : m.light_on();
+	}
+
+	protected renderDetail() {
+		const on = this.values.on === true;
+		const level = this.#level() ?? 0;
+		const dimmable = this.#isDimmable;
+		const controls = html`${dimmable
+			? rangeControl({
+					id: 'level',
+					label: m.brightness(),
+					value: level,
+					text: `${level} %`,
+					min: 1,
+					disabled: this.locked,
+					change: (v) => this.act('fade', v)
+				})
+			: nothing}
+		${this.members.length
+			? html`<div class="ctl">
+					<div class="cap">${t('rooms')}</div>
+					${this.members.map((r) => html`<hex-row .thing=${r.thing} label=${r.label} ?viewonly=${this.viewonly}></hex-row>`)}
+				</div>`
+			: nothing}`;
+		return detailDialog(
+			this.label,
+			{
+				kicker: dimmable ? m.brightness() : t('state'),
+				value: on ? (dimmable ? `${level} %` : t('on')) : t('off'),
+				sub: on ? m.light_on() : m.light_off(),
+				level: on ? (dimmable ? level : 100) : 0
+			},
+			dimmable || this.members.length ? controls : nothing,
+			{ label: on ? t('turnOff') : t('turnOn'), run: () => this.act('toggle') },
+			this.locked || typeof this.values.on !== 'boolean'
+		);
+	}
+
+	protected render() {
+		const value = this.values.on;
+		const on = value === true;
+		return this.renderCell(
+			on,
+			html`<button
+				class="hit"
+				role="switch"
+				aria-checked=${on ? 'true' : 'false'}
+				?disabled=${this.locked || typeof value !== 'boolean'}
+				@click=${() => this.act('toggle')}
+			>
+				${this.renderFace(this.#state())}
+			</button>`
+		);
+	}
+}
+

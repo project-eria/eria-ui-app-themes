@@ -1,0 +1,56 @@
+import type { Meta, StoryObj } from '@storybook/web-components-vite';
+import { html, type ThemeElement } from '/_sdk/eria-widgets.js';
+import './index';
+import { mockThing, toggle } from './mock-thing';
+
+/**
+ * The nest as the app gives it its page (THEMES.md): elements with the widget
+ * the app picked, the cell each one chose (`cell`), the session. Reload (R) to
+ * replay the entrance. "Modification": the page editor's mode — choose an
+ * element, then a cell; the story moves it as the app would.
+ */
+const meta: Meta = { title: 'Hex/Nid', parameters: { layout: 'fullscreen' } };
+export default meta;
+
+const el = (id: string, name: string, tag: string, props: Record<string, unknown>, options: Record<string, unknown> = {}): ThemeElement => ({
+	id,
+	type: 'service',
+	name,
+	status: 'ok',
+	options: { cell: null, category: '', icon: '', page: '', ...options },
+	spec: { tag, props: { label: name, online: true, ...props, options: { category: '', icon: '', ...options } } }
+});
+
+const elements = (): ThemeElement[] => [
+	el('salon', 'Salon', 'hex-light', { thing: mockThing('urn:a', { on: true }, { toggle }) }, { cell: [1, 0] }),
+	el('cuisine', 'Cuisine', 'hex-light', { thing: mockThing('urn:b', { on: false }, { toggle }) }, { cell: [1, -1] }),
+	el('chaudiere', 'Chaudière', 'hex-switch', { thing: mockThing('urn:c', { on: true }, { toggle }), viewonly: true }, { cell: [0, -1], category: 'heat', icon: 'heat' }),
+	el('volets', 'Volets', 'hex-shutter', { thing: mockThing('urn:d', { open: false }, {}) }, { cell: [-1, 0] }),
+	el('alarme', 'Alarme', 'hex-switch', { thing: mockThing('urn:e', { on: true }, { toggle }) }, { category: 'secu', icon: 'alarm' }),
+	{ ...el('etage', 'Étage', 'hex-nav', {}, { page: 'etage' }), type: 'app' },
+	{ id: 'disparu', type: 'service', name: 'Lampe disparue', status: 'missing', options: {}, reason: 'missing' }
+];
+
+const session = { signedIn: true, name: 'Cédric', level: 0 };
+
+export const Connecte: StoryObj = {
+	render: () => html`<hex-nest data-hex-aspect="nuit" .page=${{ id: 'rdc', title: 'Rez-de-chaussée' }} .elements=${elements()} .session=${session}></hex-nest>`
+};
+
+export const NonConnecte: StoryObj = {
+	render: () =>
+		html`<hex-nest data-hex-aspect="nuit" .page=${{ id: 'rdc', title: 'Rez-de-chaussée' }} .elements=${elements()} .session=${{ signedIn: false, name: '', level: 9 }}></hex-nest>`
+};
+
+export const Modification: StoryObj = {
+	render: () => {
+		const items = elements();
+		// What the app does with eria-place: save the cell in the element's options.
+		const move = (e: Event) => {
+			const { element, cell } = (e as CustomEvent<{ element: string; cell: [number, number] }>).detail;
+			const nest = e.currentTarget as HTMLElement & { elements: ThemeElement[] };
+			nest.elements = nest.elements.map((x) => (x.id === element ? { ...x, options: { ...x.options, cell } } : x));
+		};
+		return html`<hex-nest data-hex-aspect="nuit" editing .page=${{ id: 'rdc', title: 'Rez-de-chaussée' }} .elements=${items} .session=${session} @eria-place=${move}></hex-nest>`;
+	}
+};

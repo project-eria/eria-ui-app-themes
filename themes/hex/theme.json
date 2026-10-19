@@ -1,0 +1,55 @@
+{
+	"id": "hex",
+	"name": "Hex",
+	"version": "0.2.0",
+	"sdk": 2,
+	"entry": "index.js",
+	"aspects": [{ "id": "nuit", "name": "Nuit", "css": "aspects/nuit.css", "scheme": "dark" }],
+	"pages": [{ "tag": "hex-nest", "layout": "nid", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"] }],
+	"widgets": [
+		{ "tag": "hex-light", "accepts": [{ "service": "LightBasic" }, { "service": "LightDimmer" }] },
+		{ "tag": "hex-shutter", "accepts": [{ "service": "ShutterBasic" }, { "service": "ShutterPosition" }] },
+		{ "tag": "hex-switch", "accepts": [{ "property": "boolean" }] },
+		{ "tag": "hex-nav", "accepts": [{ "app": "navigation" }] }
+	],
+	"options": {
+		"theme": {},
+		"page": {},
+		"element": {
+			"cell": { "default": null },
+			"page": { "default": "" },
+			"category": {
+				"default": "",
+				"label": { "fr": "Couleur (catégorie)", "en": "Color (category)" },
+				"choices": [
+					{ "value": "", "label": { "fr": "Selon l'appareil", "en": "From the device" } },
+					{ "value": "light", "label": { "fr": "Lumière", "en": "Light" } },
+					{ "value": "heat", "label": { "fr": "Chauffage", "en": "Heating" } },
+					{ "value": "air", "label": { "fr": "Air", "en": "Air" } },
+					{ "value": "open", "label": { "fr": "Ouvrants", "en": "Openings" } },
+					{ "value": "secu", "label": { "fr": "Sécurité", "en": "Security" } },
+					{ "value": "energy", "label": { "fr": "Énergie", "en": "Energy" } },
+					{ "value": "mood", "label": { "fr": "Ambiance", "en": "Mood" } }
+				]
+			},
+			"icon": {
+				"default": "",
+				"label": { "fr": "Icône", "en": "Icon" },
+				"choices": [
+					{ "value": "", "label": { "fr": "Selon l'appareil", "en": "From the device" } },
+					{ "value": "light", "label": { "fr": "Ampoule", "en": "Bulb" } },
+					{ "value": "heat", "label": { "fr": "Thermomètre", "en": "Thermometer" } },
+					{ "value": "air", "label": { "fr": "Ventilation", "en": "Ventilation" } },
+					{ "value": "shutter", "label": { "fr": "Volet", "en": "Shutter" } },
+					{ "value": "door", "label": { "fr": "Porte", "en": "Door" } },
+					{ "value": "lock", "label": { "fr": "Cadenas", "en": "Padlock" } },
+					{ "value": "alarm", "label": { "fr": "Alarme", "en": "Alarm" } },
+					{ "value": "energy", "label": { "fr": "Énergie", "en": "Energy" } },
+					{ "value": "mood", "label": { "fr": "Ambiance", "en": "Mood" } },
+					{ "value": "home", "label": { "fr": "Maison", "en": "Home" } },
+					{ "value": "arrow", "label": { "fr": "Flèche", "en": "Arrow" } }
+				]
+			}
+		}
+	}
+}

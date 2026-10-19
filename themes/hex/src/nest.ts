@@ -1,0 +1,365 @@
+import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues, widget, type ThemeElement } from '/_sdk/eria-widgets.js';
+import { hexFrame, hexStyles } from './base';
+import { HEX_CLIP, HEX_RATIO, axialToPixel, place, ringOf, ringsOf, spiral, type Cell } from './geometry';
+import { t } from './i18n';
+import './core';
+
+const GAP = 0.06; // gap between cells, in cell widths
+const MAX_RINGS = 4;
+
+/**
+ * The nest (PLAN §5.6): the page type of Hex. The account in the center, then
+ * the elements of the page on the cell each one chose (its `cell` option), the
+ * others on the free cells in spiral order. DOM order = ring order, so the
+ * reading and Tab order go from the center outward.
+ *
+ * Edit mode (`editing`, set by the app's page editor): the widgets are inert,
+ * each element becomes a "Move" button and the free cells appear dashed;
+ * choosing an element then a cell fires `eria-place {element, cell}` (two of
+ * them for a swap), which the app saves in the element's options.
+ */
+export class HexNest extends LitElement {
+	static properties = {
+		page: { attribute: false },
+		elements: { attribute: false },
+		options: { attribute: false },
+		themeOptions: { attribute: false },
+		terminal: {},
+		session: { attribute: false },
+		pages: { attribute: false },
+		editing: { type: Boolean, reflect: true },
+		size: { state: true },
+		selected: { state: true },
+		status: { state: true }
+	};
+
+	static styles = [
+		hexStyles,
+		css`
+			:host {
+				display: block;
+				position: relative;
+				min-block-size: 100svh;
+				overflow: hidden;
+				background: var(--eria-bg, Canvas);
+				color: var(--eria-ink, CanvasText);
+				font-family: var(--eria-font, system-ui, sans-serif);
+				/* The cells of the nest are sized by the page, not by their own default. */
+				inline-size: auto;
+				aspect-ratio: auto;
+			}
+			.slot {
+				position: absolute;
+				translate: -50% -50%;
+			}
+			.slot > * {
+				--eria-hex-size: var(--size);
+			}
+			.orbit {
+				position: absolute;
+				left: 50%;
+				top: 50%;
+				translate: -50% -50%;
+				overflow: visible;
+				pointer-events: none;
+			}
+			/* An element no widget of Hex draws: a dashed cell with its name and why. */
+			.gone {
+				display: block;
+				inline-size: var(--size);
+				aspect-ratio: 100 / 115.47;
+			}
+			.gone .frame polygon {
+				fill: none;
+				stroke-dasharray: 5 4;
+			}
+			.gone .hit {
+				cursor: default;
+			}
+			/* Edit mode: a Move button over each element, dashed free cells. */
+			.pick,
+			.free {
+				appearance: none;
+				position: absolute;
+				inset: 0;
+				margin: 0;
+				padding: 0;
+				border: 0;
+				background: none;
+				color: inherit;
+				font: inherit;
+				clip-path: ${unsafeCSS(HEX_CLIP)};
+				cursor: pointer;
+			}
+			.free {
+				inline-size: var(--size);
+				aspect-ratio: 100 / 115.47;
+				position: relative;
+			}
+			.free .frame polygon {
+				fill: none;
+				stroke: var(--eria-hex-edge, GrayText);
+				stroke-dasharray: 4 5;
+			}
+			.free .hint {
+				position: absolute;
+				inset: 0;
+				display: grid;
+				place-items: center;
+				font-size: 1.5rem;
+				color: var(--eria-muted, GrayText);
+			}
+			.slot:has(.pick[aria-pressed='true']) .frame polygon,
+			.slot:has(.pick:focus-visible) .frame polygon,
+			.slot:has(.free:focus-visible) .frame polygon {
+				stroke: var(--eria-focus, Highlight);
+				stroke-width: calc(var(--eria-focus-width, 3px) * 1.5);
+				stroke-dasharray: none;
+			}
+			.slot:has(.pick[aria-pressed='true']) .moving {
+				outline: 2px dashed var(--eria-focus, Highlight);
+				outline-offset: 0.4rem;
+			}
+			.inert {
+				pointer-events: none;
+			}
+			.hintbar {
+				position: absolute;
+				inset-inline: 0;
+				inset-block-start: 1rem;
+				margin: 0;
+				text-align: center;
+				color: var(--eria-muted, GrayText);
+			}
+			.vh {
+				position: absolute;
+				inline-size: 1px;
+				block-size: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
+			/* The rings settle once at the entrance (4.5 s): nothing keeps moving past 5 s (SC 2.2.2). */
+			@media (prefers-reduced-motion: no-preference) {
+				.o1,
+				.o2 {
+					animation: hex-orbit 4.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+					transform-origin: 100px 100px;
+				}
+				.o2 {
+					animation-direction: reverse;
+				}
+			}
+			@keyframes hex-orbit {
+				from {
+					rotate: -60deg;
+				}
+			}
+			@media (forced-colors: active) {
+				.free .frame polygon {
+					stroke: CanvasText;
+				}
+			}
+		`
+	];
+
+	declare page: { id: string; title: string } | undefined;
+	declare elements: ThemeElement[];
+	declare options: Record<string, unknown>;
+	declare themeOptions: Record<string, unknown>;
+	declare terminal: string;
+	declare session: { signedIn: boolean; name: string; level: number } | undefined;
+	declare pages: { id: string; title: string }[];
+	declare editing: boolean;
+	declare size: number;
+	declare selected: string | null;
+	declare status: string;
+
+	#observer = new ResizeObserver(() => this.#fit());
+	#refocus: string | null = null;
+	#placed = new Map<string, Cell>();
+	/** Widgets kept across renders: a new element would replay its entrance and follow its Thing again. */
+	#widgets = new Map<string, HTMLElement>();
+	#rings = 1;
+
+	constructor() {
+		super();
+		this.elements = [];
+		this.pages = [];
+		this.editing = false;
+		this.size = 128;
+		this.selected = null;
+		this.status = '';
+	}
+
+	connectedCallback() {
+		super.connectedCallback();
+		this.#observer.observe(this);
+		this.addEventListener('keydown', this.#onKey);
+	}
+
+	disconnectedCallback() {
+		super.disconnectedCallback();
+		this.#observer.disconnect();
+		this.removeEventListener('keydown', this.#onKey);
+	}
+
+	#onKey = (e: KeyboardEvent) => {
+		if (e.key === 'Escape' && this.selected) {
+			this.selected = null;
+			e.stopPropagation();
+		}
+	};
+
+	protected willUpdate(changed: PropertyValues<this>) {
+		if (changed.has('elements')) {
+			const ids = new Set(this.elements.map((e) => e.id));
+			for (const id of this.#widgets.keys()) if (!ids.has(id)) this.#widgets.delete(id);
+		}
+		if (changed.has('elements') || changed.has('editing')) {
+			this.#placed = place(this.elements.map((e) => ({ id: e.id, cell: e.options?.cell })));
+			// In edit mode one more ring, for room to move into.
+			this.#rings = Math.min(MAX_RINGS, ringsOf(this.#placed.values()) + (this.editing ? 1 : 0));
+			if (!this.editing) this.selected = null;
+			this.#fit();
+		}
+	}
+
+	protected updated() {
+		if (!this.#refocus) return;
+		this.renderRoot.querySelector<HTMLElement>(`[data-id="${CSS.escape(this.#refocus)}"] .pick`)?.focus();
+		this.#refocus = null;
+	}
+
+	/** Cell width so that every ring fits the page, between 5.5rem (44 px targets and room for names) and 11rem. */
+	#fit() {
+		const w = this.clientWidth || innerWidth;
+		const h = this.clientHeight || innerHeight;
+		const n = 2 * this.#rings + 1;
+		const byWidth = w / (n * (1 + GAP) + 0.4);
+		const byHeight = h / ((n - 1) * 0.75 * HEX_RATIO * (1 + GAP) + HEX_RATIO + 0.5);
+		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+		this.size = Math.round(Math.max(5.5 * rem, Math.min(11 * rem, byWidth, byHeight)));
+	}
+
+	#name(id: string) {
+		return this.elements.find((e) => e.id === id)?.name ?? '';
+	}
+
+	#emit(element: string, cell: Cell) {
+		this.dispatchEvent(new CustomEvent('eria-place', { detail: { element, cell }, bubbles: true, composed: true }));
+	}
+
+	#pick(id: string) {
+		const from = this.selected;
+		if (!from || from === id) {
+			this.selected = from === id ? null : id;
+			this.status = this.selected ? t('chosen', { name: this.#name(id) }) : '';
+			return;
+		}
+		// Another element is chosen: the two swap cells.
+		this.#emit(from, this.#placed.get(id)!);
+		this.#emit(id, this.#placed.get(from)!);
+		this.status = t('swapped', { a: this.#name(from), b: this.#name(id) });
+		this.selected = null;
+		this.#refocus = from;
+	}
+
+	#drop(cell: Cell) {
+		if (!this.selected) {
+			this.status = t('chooseFirst');
+			return;
+		}
+		const id = this.selected;
+		this.#emit(id, cell);
+		this.status = t('placed', { name: this.#name(id), n: ringOf(cell) });
+		this.selected = null;
+		this.#refocus = id;
+	}
+
+	#at([q, r]: Cell) {
+		const { x, y } = axialToPixel(q, r, this.size, this.size * GAP);
+		return `left:calc(50% + ${x}px);top:calc(50% + ${y}px)`;
+	}
+
+	#orbit() {
+		const d = (2 * this.#rings + 1.6) * this.size;
+		return html`<svg class="orbit" aria-hidden="true" viewBox="0 0 200 200" style="inline-size:${d}px;block-size:${d}px">
+			${svg`<g class="o1"><circle cx="100" cy="100" r="99" fill="none" stroke="var(--eria-line)" stroke-width=".5" stroke-dasharray="1 2.4" /></g>
+			<g class="o2">
+				<circle cx="100" cy="100" r="93" fill="none" stroke="color-mix(in oklab, var(--eria-accent) 45%, transparent)" stroke-width=".45" stroke-dasharray="46 14 4 14" />
+				<circle cx="100" cy="7" r="1.5" fill="var(--eria-accent)" />
+			</g>`}
+		</svg>`;
+	}
+
+	/** The widget of an element: the one already drawn when the app picked the same tag, with fresh props. */
+	#widgetOf(e: ThemeElement): HTMLElement | undefined {
+		if (!e.spec) return undefined;
+		const kept = this.#widgets.get(e.id);
+		if (kept?.localName === e.spec.tag) {
+			Object.assign(kept, e.spec.props);
+			return kept;
+		}
+		const drawn = widget(e);
+		if (drawn) this.#widgets.set(e.id, drawn);
+		return drawn;
+	}
+
+	#element(e: ThemeElement, index: number) {
+		const cell = this.#placed.get(e.id)!;
+		const drawn = this.#widgetOf(e);
+		const body =
+			drawn ??
+			html`<div class="gone">
+				<div class="cell">
+					${hexFrame()}
+					<div class="hit">
+						<span class="label">${e.name}</span>
+						<span class="state">${e.reason === 'missing' ? t('missing') : t('unshown')}</span>
+					</div>
+				</div>
+			</div>`;
+		return html`<div class="slot" data-id=${e.id} style="${this.#at(cell)};--eria-hex-index:${index + 1}">
+			${this.editing
+				? html`<div class="moving inert" inert>${body}</div>
+						<button class="pick" aria-pressed=${this.selected === e.id ? 'true' : 'false'} @click=${() => this.#pick(e.id)}>
+							<span class="vh">${t('move', { name: e.name })}</span>
+						</button>`
+				: body}
+		</div>`;
+	}
+
+	protected render() {
+		const order = spiral(this.#rings).map(String);
+		const elements = [...this.elements].sort(
+			(a, b) => order.indexOf(String(this.#placed.get(a.id))) - order.indexOf(String(this.#placed.get(b.id)))
+		);
+		const taken = new Set([...this.#placed.values()].map(String));
+		const free = this.editing ? spiral(this.#rings).filter((c) => !taken.has(String(c))) : [];
+		const signedIn = this.session?.signedIn ?? false;
+		return html`<h1 class="vh">${this.page?.title ?? ''}</h1>
+			<div style="--size:${this.size}px">
+				${this.#orbit()}
+				${this.editing ? html`<p class="hintbar" aria-hidden="true">${t('editHint')}</p>` : nothing}
+				<div class="slot" style="${this.#at([0, 0])}">
+					<hex-core
+						class=${this.editing ? 'inert' : ''}
+						?inert=${this.editing}
+						mode=${signedIn ? 'user' : 'guest'}
+						user=${this.session?.name ?? ''}
+					></hex-core>
+				</div>
+				${elements.map((e, i) => this.#element(e, i))}
+				${free.map(
+					(c) => html`<div class="slot" style=${this.#at(c)}>
+						<button class="free" @click=${() => this.#drop(c)} aria-disabled=${this.selected ? 'false' : 'true'}>
+							${hexFrame()}<span class="hint" aria-hidden="true">+</span>
+							<span class="vh">${t('freeCell', { n: ringOf(c) })}</span>
+						</button>
+					</div>`
+				)}
+			</div>
+			<p class="vh" role="status">${this.status}</p>`;
+	}
+}

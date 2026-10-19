@@ -1,0 +1,44 @@
+/*
+ * Hex, aspect Nuit (PLAN §5.6): plain black ground, luminous outlines. Self-
+ * contained: set on the nest itself, so it wins over the app's own aspect
+ * (Ardoise, Contraste) that stays on <html>. Every outline color is ≥ 3:1 and
+ * every text ≥ 4.5:1 against the surfaces below (REPORT.md §4).
+ */
+hex-nest,
+[data-hex-aspect='nuit'] {
+	color-scheme: dark;
+	--eria-bg: #000000;
+	--eria-surface: #0d1216;
+	--eria-ink: #e8eef2;
+	--eria-muted: #a8b3bb;
+	--eria-line: #6f7e88;
+	--eria-focus: #7fb0ff;
+	--eria-focus-width: 3px;
+	--eria-danger: #ff9b9b;
+	--eria-lit: #f5be4f;
+	--eria-lit-ink: #11171c;
+	--eria-radius: 0.625rem;
+	--eria-font: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+
+	--eria-hex-surface: var(--eria-surface);
+	--eria-hex-surface-hover: color-mix(in oklab, var(--eria-hex-surface), var(--eria-ink) 7%);
+	--eria-hex-surface-ro: color-mix(in oklab, var(--eria-hex-surface), var(--eria-bg) 45%);
+	--eria-hex-edge: var(--eria-line);
+	--eria-hex-edge-ro: color-mix(in oklab, var(--eria-line), var(--eria-ink) 20%);
+
+	/* Navigation keeps one fixed color; commands take their category's. */
+	--eria-nav: #3fd9d0;
+	--eria-accent: #3fd9d0;
+	--eria-cat-light: #f5d04c;
+	--eria-cat-heat: #ff6b5b;
+	--eria-cat-air: #5aa9ff;
+	--eria-cat-open: #c49bff;
+	--eria-cat-secu: #ff6fa8;
+	--eria-cat-energy: #a3e05a;
+	--eria-cat-mood: #d9dee5;
+
+	--eria-hex-glow: drop-shadow(0 0 0.55rem color-mix(in oklab, var(--cat, currentColor) 55%, transparent));
+	--eria-hex-glow-strong: drop-shadow(0 0 1.1rem color-mix(in oklab, var(--cat, currentColor) 80%, transparent));
+	/* Plays of every looping animation (each ≤ 5 s, SC 2.2.2). */
+	--eria-hex-loops: 1;
+}

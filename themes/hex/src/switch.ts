@@ -1,0 +1,69 @@
+import { html, nothing } from '/_sdk/eria-widgets.js';
+import { HexDevice } from './base';
+import { detailDialog } from './detail';
+import { m, t } from './i18n';
+
+/**
+ * On/off hexagon (boiler, socket, any writable boolean property): follows a
+ * boolean property (`on` by default); activation invokes `action` when one is
+ * set (`toggle` by default for a device), or writes the opposite value when
+ * the app gives it a single property (a property element: `schema` is set).
+ * Pattern: `button role="switch"` (A11Y-DECISIONS, On/off control).
+ */
+export class HexSwitch extends HexDevice {
+	static properties = { ...HexDevice.properties, action: {} };
+
+	/** Action invoked on activation. */
+	declare action: string;
+
+	constructor() {
+		super();
+		this.property = 'on';
+		this.action = 'toggle';
+		this.category = 'mood';
+		this.icon = 'mood';
+	}
+
+	/** A property element writes its value; a device runs its action. */
+	#flip(on: boolean) {
+		if (this.schema?.type === 'boolean') this.run(() => this.thing!.write(this.property!, !on));
+		else this.act(this.action);
+	}
+
+	#state(value: unknown): string {
+		if (!this.online) return t('offline');
+		if (typeof value !== 'boolean') return m.no_value();
+		if (this.category === 'light') return value ? m.light_on() : m.light_off();
+		return value ? t('on') : t('off');
+	}
+
+	/** Generic detail: the state, and Activate / Deactivate. */
+	protected renderDetail() {
+		const value = this.values[this.property ?? 'on'];
+		const on = value === true;
+		return detailDialog(
+			this.label,
+			{ kicker: t('state'), value: on ? t('on') : t('off'), sub: this.#state(value), level: on ? 100 : 0 },
+			nothing,
+			{ label: on ? t('deactivate') : t('activate'), run: () => this.#flip(on) },
+			this.locked || typeof value !== 'boolean'
+		);
+	}
+
+	protected render() {
+		const value = this.values[this.property ?? 'on'];
+		const on = value === true;
+		return this.renderCell(
+			on,
+			html`<button
+				class="hit"
+				role="switch"
+				aria-checked=${on ? 'true' : 'false'}
+				?disabled=${this.locked || typeof value !== 'boolean' || (this.schema?.type === 'boolean' && this.schema.readOnly === true)}
+				@click=${() => this.#flip(on)}
+			>
+				${this.renderFace(this.#state(value))}
+			</button>`
+		);
+	}
+}

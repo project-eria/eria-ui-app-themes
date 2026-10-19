@@ -1,0 +1,4 @@
+packages: []
+allowBuilds:
+  # Storybook bundles with esbuild: its install script fetches the native binary.
+  esbuild: true

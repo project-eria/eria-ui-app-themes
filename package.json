@@ -1,0 +1,27 @@
+{
+  "name": "eria-ui-app-themes",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Themes of the ERIA app other than the built-in Base (PLAN §5.00): page templates, widgets and aspects, served by eria-ui-server",
+  "type": "module",
+  "scripts": {
+    "sdk": "pnpm --dir ../eria-ui-app sdk",
+    "storybook": "pnpm sdk && storybook dev -p 6007",
+    "build-storybook": "pnpm sdk && storybook build",
+    "build": "vite build",
+    "check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
+    "@storybook/addon-a11y": "^10.6.1",
+    "@storybook/web-components-vite": "^10.6.1",
+    "@types/node": "^24.19.1",
+    "storybook": "^10.6.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.2",
+    "vitest": "^5.0.3"
+  },
+  "packageManager": "pnpm@11.20.0"
+}
