@@ -10,7 +10,8 @@
 		{ "tag": "hex-light", "accepts": [{ "service": "LightBasic" }, { "service": "LightDimmer" }] },
 		{ "tag": "hex-shutter", "accepts": [{ "service": "ShutterBasic" }, { "service": "ShutterPosition" }] },
 		{ "tag": "hex-switch", "accepts": [{ "property": "boolean" }] },
-		{ "tag": "hex-nav", "accepts": [{ "app": "navigation" }] }
+		{ "tag": "hex-nav", "accepts": [{ "app": "navigation" }] },
+		{ "tag": "hex-nav-group", "accepts": [{ "app": "navigation-group" }] }
 	],
 	"options": {
 		"theme": {},
@@ -18,6 +19,7 @@
 		"element": {
 			"cell": { "default": null },
 			"page": { "default": "" },
+			"pages": { "default": [] },
 			"category": {
 				"default": "",
 				"label": { "fr": "Couleur (catégorie)", "en": "Color (category)" },

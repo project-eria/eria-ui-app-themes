@@ -9,7 +9,7 @@ as signed archives and added without recompiling the app. Contract:
 
 | Theme | Folder | Status |
 |---|---|---|
-| Hex — nest of hexagons (PLAN §5.6) | [`themes/hex`](themes/hex) | page type `hex-nest` (cell chosen per element, edit mode for placing them); widgets `hex-light`, `hex-shutter`, `hex-switch`, `hex-nav`; aspect Nuit. `hex-fan` waits for a fan capability |
+| Hex — nest of hexagons (PLAN §5.6) | [`themes/hex`](themes/hex) | page type `hex-nest` (cell chosen per element, edit mode for placing them); widgets `hex-light`, `hex-shutter`, `hex-switch`, `hex-nav`; indicators beside the nest `hex-clock`, `hex-reading`, `hex-power` (column or chip); aspect Nuit. `hex-fan` waits for a fan capability |
 
 ## Layout
 

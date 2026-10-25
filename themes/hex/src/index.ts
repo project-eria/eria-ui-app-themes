@@ -1,12 +1,16 @@
 // Hex theme (PLAN §5.00, §5.6): importing this module registers the custom
 // elements. Colors come from the aspect the app loads (aspects/nuit.css).
+import { HexClock } from './clock';
 import { HexCore } from './core';
+import { HexPower } from './power';
+import { HexReading } from './reading';
 import { HexFan } from './fan';
 import { HexLight } from './light';
 import { HexRow } from './row';
 import { HexShutter } from './shutter';
 import { HexIcon } from './icon';
 import { HexNav } from './nav';
+import { HexNavGroup } from './nav-group';
 import { HexNest } from './nest';
 import { HexSwitch } from './switch';
 
@@ -14,12 +18,16 @@ const elements = {
 	'hex-icon': HexIcon,
 	'hex-core': HexCore,
 	'hex-nav': HexNav,
+	'hex-nav-group': HexNavGroup,
 	'hex-switch': HexSwitch,
 	'hex-light': HexLight,
 	'hex-shutter': HexShutter,
 	'hex-fan': HexFan,
 	'hex-row': HexRow,
-	'hex-nest': HexNest
+	'hex-nest': HexNest,
+	'hex-clock': HexClock,
+	'hex-reading': HexReading,
+	'hex-power': HexPower
 };
 for (const [tag, element] of Object.entries(elements)) {
 	if (!customElements.get(tag)) customElements.define(tag, element);
@@ -29,6 +37,7 @@ export { CATEGORIES, HexDevice, hexFrame, hexStyles, type HexCategory, type Thin
 export { HexCore, type HexMode } from './core';
 export { HexIcon, iconNames } from './icon';
 export { HexNav } from './nav';
+export { HexNavGroup, type GroupLink } from './nav-group';
 export { HexSwitch } from './switch';
 export { HexLight, type Member } from './light';
 export { HexShutter } from './shutter';
@@ -36,6 +45,10 @@ export { HexFan } from './fan';
 export { HexRow } from './row';
 export { HexNest } from './nest';
 export * from './detail';
+export { HexClock } from './clock';
+export { HexReading } from './reading';
+export { HexPower } from './power';
+export { NARROW, type SideAlign, type SideShape } from './side';
 export * from './geometry';
 
 declare global {
@@ -43,11 +56,15 @@ declare global {
 		'hex-icon': HexIcon;
 		'hex-core': HexCore;
 		'hex-nav': HexNav;
+		'hex-nav-group': HexNavGroup;
 		'hex-switch': HexSwitch;
 		'hex-light': HexLight;
 		'hex-shutter': HexShutter;
 		'hex-fan': HexFan;
 		'hex-row': HexRow;
+		'hex-clock': HexClock;
+		'hex-reading': HexReading;
+		'hex-power': HexPower;
 		'hex-nest': HexNest;
 	}
 }

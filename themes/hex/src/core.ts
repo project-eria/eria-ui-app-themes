@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing, type PropertyValues } from '/_sdk/eria-widgets.js';
+import { LitElement, css, html, nothing, type PropertyValues, motion } from '/_sdk/eria-widgets.js';
 import { hexFrame, hexStyles } from './base';
 import { t } from './i18n';
 import './icon';
@@ -32,7 +32,7 @@ export class HexCore extends LitElement {
 				fill: color-mix(in oklab, var(--core) 10%, var(--eria-hex-surface, Canvas));
 			}
 			.lit .frame {
-				filter: drop-shadow(0 0 0.2rem var(--core));
+				filter: var(--eria-hex-core-glow, drop-shadow(0 0 0.2rem var(--core)));
 			}
 			.glyph {
 				color: var(--core);
@@ -80,18 +80,21 @@ export class HexCore extends LitElement {
 			}
 			@media (prefers-reduced-motion: no-preference) {
 				.guest .frame polygon {
-					animation: eria-core-march 4.2s linear var(--eria-hex-loops, 1);
+					animation: eria-core-march calc(4.2s * var(--eria-motion-time, 1)) linear var(--eria-hex-loops, 1);
+					animation-play-state: var(--eria-motion-ambient, running);
 				}
 				.guest .pulse {
-					animation: eria-core-pulse 2.8s ease-out var(--eria-hex-loops, 1);
+					animation: eria-core-pulse calc(2.8s * var(--eria-motion-time, 1)) ease-out var(--eria-hex-loops, 1);
+					animation-play-state: var(--eria-motion-ambient, running);
 				}
 				.lit .frame {
-					animation: eria-core-breathe 3.8s ease-in-out var(--eria-hex-loops, 1);
+					animation: eria-core-breathe calc(3.8s * var(--eria-motion-time, 1)) ease-in-out var(--eria-hex-loops, 1);
+					animation-play-state: var(--eria-motion-ambient, running);
 				}
 				.frame polygon {
 					transition:
-						stroke 0.75s ease,
-						fill 0.75s ease;
+						stroke calc(0.75s * var(--eria-motion-time, 1)) ease,
+						fill calc(0.75s * var(--eria-motion-time, 1)) ease;
 				}
 			}
 			/* Three marches of one dash period (9) in one 4.2 s play. */
@@ -113,10 +116,10 @@ export class HexCore extends LitElement {
 			@keyframes eria-core-breathe {
 				0%,
 				100% {
-					filter: drop-shadow(0 0 0.2rem var(--core));
+					filter: var(--eria-hex-core-glow, drop-shadow(0 0 0.2rem var(--core)));
 				}
 				50% {
-					filter: drop-shadow(0 0 0.95rem var(--core));
+					filter: var(--eria-hex-core-glow-strong, drop-shadow(0 0 0.95rem var(--core)));
 				}
 			}
 			@media (forced-colors: active) {
@@ -140,7 +143,7 @@ export class HexCore extends LitElement {
 	/** Mode change: the cell turns a sixth of a turn and pulses, 750 ms. */
 	protected updated(changed: PropertyValues<this>) {
 		if (!changed.has('mode') || changed.get('mode') === undefined) return;
-		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (motion() === 'none') return;
 		this.renderRoot.querySelector('.cell')?.animate(
 			[
 				{ rotate: '0deg', scale: 1 },

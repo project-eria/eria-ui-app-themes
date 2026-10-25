@@ -1,4 +1,4 @@
-import { css, html, nothing, svg, unsafeCSS, type PropertyValues, type TemplateResult } from '/_sdk/eria-widgets.js';
+import { css, html, nothing, svg, unsafeCSS, type PropertyValues, type TemplateResult, motion } from '/_sdk/eria-widgets.js';
 import { EriaWidget } from '/_sdk/eria-widgets.js';
 import { HEX_CLIP, HEX_POINTS, HEX_VIEWBOX } from './geometry';
 import { m } from './i18n';
@@ -186,27 +186,28 @@ export const hexStyles = css`
 	 */
 	@media (prefers-reduced-motion: no-preference) {
 		.cell {
-			animation: eria-hex-in 850ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-			animation-delay: calc(var(--eria-hex-index, 0) * 60ms);
-			transition: scale 120ms ease;
+			animation: eria-hex-in calc(850ms * var(--eria-motion-time, 1)) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+			animation-delay: calc(var(--eria-hex-index, 0) * 60ms * var(--eria-motion-time, 1));
+			transition: scale calc(120ms * var(--eria-motion-time, 1)) ease;
 		}
 		.cell:has(.hit:enabled:active) {
 			scale: 0.95;
 		}
 		.frame {
-			transition: filter 0.3s ease;
+			transition: filter calc(0.3s * var(--eria-motion-time, 1)) ease;
 		}
 		.frame polygon {
 			transition:
-				fill 0.3s ease,
-				stroke 0.3s ease,
-				stroke-width 0.3s ease;
+				fill calc(0.3s * var(--eria-motion-time, 1)) ease,
+				stroke calc(0.3s * var(--eria-motion-time, 1)) ease,
+				stroke-width calc(0.3s * var(--eria-motion-time, 1)) ease;
 		}
 		/* One breath (3.8 s) after switching on: under the 5 s of SC 2.2.2, which would
 		   otherwise require a pause control. Every looping animation of the family plays
 		   --eria-hex-loops times (1 by default, each one ≤ 5 s); "infinite" keeps them going. */
 		.breathe.lit .frame {
-			animation: eria-hex-breathe 3.8s ease-in-out var(--eria-hex-loops, 1);
+			animation: eria-hex-breathe calc(3.8s * var(--eria-motion-time, 1)) ease-in-out var(--eria-hex-loops, 1);
+			animation-play-state: var(--eria-motion-ambient, running);
 		}
 	}
 	@keyframes eria-hex-in {
@@ -287,7 +288,7 @@ export class HexDevice extends EriaWidget {
 
 	/** Deny shake, 450 ms; skipped when reduced motion is asked. */
 	protected deny() {
-		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (motion() === 'none') return;
 		this.renderRoot.querySelector('.cell')?.animate(
 			[
 				{ translate: '0' },

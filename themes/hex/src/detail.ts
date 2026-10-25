@@ -441,16 +441,17 @@ export const detailStyles = css`
 
 	@media (prefers-reduced-motion: no-preference) {
 		dialog.detail[open] {
-			animation: eria-detail-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+			animation: eria-detail-in calc(0.5s * var(--eria-motion-time, 1)) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 		}
 		.orbit {
-			animation: eria-detail-orbit 4.8s linear var(--eria-hex-loops, 1) forwards;
+			animation: eria-detail-orbit calc(4.8s * var(--eria-motion-time, 1)) linear var(--eria-hex-loops, 1) forwards;
+			animation-play-state: var(--eria-motion-ambient, running);
 		}
 		.big .lvl {
-			transition: stroke-dasharray 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+			transition: stroke-dasharray calc(0.6s * var(--eria-motion-time, 1)) cubic-bezier(0.2, 0.8, 0.2, 1);
 		}
 		.knob i {
-			transition: inset 0.2s ease;
+			transition: inset calc(0.2s * var(--eria-motion-time, 1)) ease;
 		}
 	}
 	@keyframes eria-detail-in {

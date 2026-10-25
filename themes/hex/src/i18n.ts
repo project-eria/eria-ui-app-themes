@@ -37,7 +37,12 @@ const texts = {
 		boost: 'Boost 30 min',
 		boostLeft: '{n} min restantes',
 		humidity: 'Humidité intérieure {n} %',
-		filter: 'Filtre : remplacement dans {n} jours'
+		filter: 'Filtre : remplacement dans {n} jours',
+		consumption: 'Consommation',
+		powerTrend: 'Dernières mesures : de {min} à {max}, actuellement {now}',
+		groupOne: '1 page',
+		groupMany: '{n} pages',
+		groupEmpty: 'Aucune page'
 	},
 	en: {
 		on: 'On',
@@ -73,7 +78,12 @@ const texts = {
 		boost: 'Boost 30 min',
 		boostLeft: '{n} min left',
 		humidity: 'Indoor humidity {n} %',
-		filter: 'Filter: replace in {n} days'
+		filter: 'Filter: replace in {n} days',
+		consumption: 'Consumption',
+		powerTrend: 'Latest readings: from {min} to {max}, now {now}',
+		groupOne: '1 page',
+		groupMany: '{n} pages',
+		groupEmpty: 'No page'
 	}
 };
 

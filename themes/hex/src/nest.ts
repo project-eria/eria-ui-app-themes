@@ -141,20 +141,26 @@ export class HexNest extends LitElement {
 				clip-path: inset(50%);
 				white-space: nowrap;
 			}
-			/* The rings settle once at the entrance (4.5 s): nothing keeps moving past 5 s (SC 2.2.2). */
+			/* The rings turn continuously and slowly (as the mockup: 90 s one way, 46 s the
+			   other), only when motion is welcome. Decision of Cédric (2026-10-19): this
+			   decoration keeps moving past 5 s (SC 2.2.2, see A11Y-DECISIONS). */
 			@media (prefers-reduced-motion: no-preference) {
 				.o1,
 				.o2 {
-					animation: hex-orbit 4.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 					transform-origin: 100px 100px;
 				}
+				.o1 {
+					animation: hex-orbit calc(90s * var(--eria-motion-time, 1)) linear infinite;
+					animation-play-state: var(--eria-motion-ambient, running);
+				}
 				.o2 {
-					animation-direction: reverse;
+					animation: hex-orbit calc(46s * var(--eria-motion-time, 1)) linear infinite reverse;
+					animation-play-state: var(--eria-motion-ambient, running);
 				}
 			}
 			@keyframes hex-orbit {
-				from {
-					rotate: -60deg;
+				to {
+					rotate: 360deg;
 				}
 			}
 			@media (forced-colors: active) {

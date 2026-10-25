@@ -72,6 +72,6 @@ Entrance (850 ms, staggered 60 ms), state transition (0.3 s), one 3.8 s glow bre
   | Secondary text on a lit security cell | #a8b3bb | #34212d | 7.01:1 | 4.5:1 | ✅ |
   | Text on a lit navigation cell | #e8eef2 | #153234 | 11.67:1 | 4.5:1 | ✅ |
   | Secondary text on a lit navigation cell | #a8b3bb | #153234 | 6.39:1 | 4.5:1 | ✅ |
-- [x] **Motion:** the decorative rings no longer spin forever: they settle once in 4.5 s.
+- [x] **Motion:** the decorative rings turn continuously (90 s and 46 s per turn, Cédric 2026-10-19); the pause of SC 2.2.2 is the terminal's display option « Sans mouvement continu » (measured in Chromium 2026-10-20: rings `paused` with it, no animation with « Aucune » or the system's reduce setting).
 - [ ] **In the app:** keyboard, screen reader and reduced motion inside the Tauri window — Cédric.
 

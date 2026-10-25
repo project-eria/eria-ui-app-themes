@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEX_RATIO, axialToPixel, place, ringOf, spiral } from './geometry';
+import { HEX_RATIO, axialToPixel, petalCells, place, ring, ringOf, spiral } from './geometry';
 
 describe('hex geometry', () => {
 	it('uses the pointy-top ratio', () => {
@@ -43,5 +43,18 @@ describe('nest placement', () => {
 		const cells = [...place(many).values()];
 		expect(new Set(cells.map(String)).size).toBe(30);
 		expect(Math.max(...cells.map(ringOf))).toBe(3);
+	});
+});
+
+describe('petals of a group of links', () => {
+	it('walks a ring clockwise from the top left', () => {
+		expect(ring(1)).toEqual([[0, -1], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0]]);
+		expect(ring(2)).toHaveLength(12);
+		expect(ring(2).every((c) => ringOf(c) === 2)).toBe(true);
+	});
+	it('fills the first ring, then the next', () => {
+		expect(petalCells(2)).toEqual([[-1, 0], [1, 0]]);
+		expect(petalCells(6)).toEqual(ring(1));
+		expect(petalCells(8).map(ringOf)).toEqual([1, 1, 1, 1, 1, 1, 2, 2]);
 	});
 });

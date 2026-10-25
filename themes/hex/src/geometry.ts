@@ -86,3 +86,29 @@ export function place(elements: { id: string; cell?: unknown }[]): Map<string, C
 
 /** Number of rings a set of cells reaches. */
 export const ringsOf = (cells: Iterable<Cell>): number => Math.max(1, ...[...cells].map(ringOf));
+
+/** Cells of ring `k` around [0, 0], clockwise from the top left. */
+export function ring(k: number): Cell[] {
+	const steps: Cell[] = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
+	const cells: Cell[] = [];
+	let cell: Cell = [0, -k];
+	for (const [dq, dr] of steps)
+		for (let i = 0; i < k; i++) {
+			cells.push(cell);
+			cell = [cell[0] + dq, cell[1] + dr];
+		}
+	return cells;
+}
+
+/** As many cells as links, ring after ring; the last ring, when not full, spread evenly around. */
+export function petalCells(n: number): Cell[] {
+	const cells: Cell[] = [];
+	for (let k = 1; cells.length < n; k++) {
+		const all = ring(k);
+		const left = n - cells.length;
+		// Two of a ring: side by side (left, right) rather than on a diagonal.
+		const from = left === 2 ? all.length - k : 0;
+		cells.push(...(left >= all.length ? all : Array.from({ length: left }, (_, i) => all[(from + Math.floor((i * all.length) / left)) % all.length])));
+	}
+	return cells;
+}

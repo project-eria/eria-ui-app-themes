@@ -31,9 +31,35 @@ const preview: Preview = {
 				],
 				dynamicTitle: true
 			}
+		},
+		// The terminal's display options of the app (eria-ui-app lib/display.svelte.ts).
+		motion: {
+			description: 'Animations (options d’affichage du terminal)',
+			toolbar: {
+				title: 'Animations',
+				icon: 'play',
+				items: [
+					{ value: 'full', title: 'Toutes' },
+					{ value: 'calm', title: 'Sans mouvement continu' },
+					{ value: 'none', title: 'Aucune' }
+				],
+				dynamicTitle: true
+			}
+		},
+		contrast: {
+			description: 'Contraste élevé (options d’affichage du terminal)',
+			toolbar: {
+				title: 'Contraste',
+				icon: 'contrast',
+				items: [
+					{ value: 'off', title: 'Normal' },
+					{ value: 'on', title: 'Élevé' }
+				],
+				dynamicTitle: true
+			}
 		}
 	},
-	initialGlobals: { theme: 'ardoise', scheme: 'dark' },
+	initialGlobals: { theme: 'ardoise', scheme: 'dark', motion: 'full', contrast: 'off' },
 	decorators: [
 		(story, { globals }) => {
 			const root = document.documentElement;
@@ -43,6 +69,10 @@ const preview: Preview = {
 			root.classList.toggle('dark', dark);
 			root.lang = 'fr';
 			root.dataset.hexAspect = 'nuit';
+			root.dataset.motion = globals.motion;
+			root.style.setProperty('--eria-motion-ambient', globals.motion === 'full' ? 'running' : 'paused');
+			root.style.setProperty('--eria-motion-time', globals.motion === 'none' ? '0' : '1');
+			root.toggleAttribute('data-contrast', globals.contrast === 'on');
 			return story();
 		}
 	],

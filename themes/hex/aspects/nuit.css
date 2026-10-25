@@ -42,3 +42,19 @@ hex-nest,
 	/* Plays of every looping animation (each ≤ 5 s, SC 2.2.2). */
 	--eria-hex-loops: 1;
 }
+
+/* High contrast, asked in the terminal's display options (<html data-contrast>):
+   text ≥ 7:1, stronger outlines, thicker focus, no halo (as Base's Contraste). */
+:root[data-contrast] hex-nest,
+:root[data-contrast] [data-hex-aspect='nuit'] {
+	--eria-surface: #000000;
+	--eria-ink: #ffffff;
+	--eria-muted: #d4d4d4;
+	--eria-line: #a3a3a3;
+	--eria-focus: #9cc3ff;
+	--eria-focus-width: 4px;
+	--eria-hex-glow: none;
+	--eria-hex-glow-strong: none;
+	--eria-hex-core-glow: none;
+	--eria-hex-core-glow-strong: none;
+}
