@@ -42,7 +42,23 @@ const texts = {
 		powerTrend: 'Dernières mesures : de {min} à {max}, actuellement {now}',
 		groupOne: '1 page',
 		groupMany: '{n} pages',
-		groupEmpty: 'Aucune page'
+		groupEmpty: 'Aucune page',
+		notices: 'Notifications',
+		noticesUnreadOne: '1 non lue',
+		noticesUnreadMany: '{n} non lues',
+		noticesNone: 'Aucune notification',
+		noticesNoneNew: 'Aucune nouvelle notification',
+		markAllRead: 'Tout marquer comme lu',
+		markRead: 'Marquer comme lu',
+		resolved: 'Résolue',
+		closePanel: 'Fermer',
+		unread: 'non lue',
+		sourceAdmin: 'Message',
+		sourceHouse: 'Maison',
+		sourceSystem: 'Système',
+		sevWarning: 'Attention',
+		sevAlert: 'Alerte',
+		newNotice: 'Nouvelle notification : {title}'
 	},
 	en: {
 		on: 'On',
@@ -83,7 +99,23 @@ const texts = {
 		powerTrend: 'Latest readings: from {min} to {max}, now {now}',
 		groupOne: '1 page',
 		groupMany: '{n} pages',
-		groupEmpty: 'No page'
+		groupEmpty: 'No page',
+		notices: 'Notifications',
+		noticesUnreadOne: '1 unread',
+		noticesUnreadMany: '{n} unread',
+		noticesNone: 'No notifications',
+		noticesNoneNew: 'No new notifications',
+		markAllRead: 'Mark all as read',
+		markRead: 'Mark as read',
+		resolved: 'Resolved',
+		closePanel: 'Close',
+		unread: 'unread',
+		sourceAdmin: 'Message',
+		sourceHouse: 'House',
+		sourceSystem: 'System',
+		sevWarning: 'Warning',
+		sevAlert: 'Alert',
+		newNotice: 'New notification: {title}'
 	}
 };
 

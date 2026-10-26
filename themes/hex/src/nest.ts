@@ -1,8 +1,9 @@
-import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues, widget, type ThemeElement } from '/_sdk/eria-widgets.js';
+import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues, widget, type ThemeElement, type Notice } from '/_sdk/eria-widgets.js';
 import { hexFrame, hexStyles } from './base';
 import { HEX_CLIP, HEX_RATIO, axialToPixel, place, ringOf, ringsOf, spiral, type Cell } from './geometry';
 import { t } from './i18n';
 import './core';
+import './notices';
 
 const GAP = 0.06; // gap between cells, in cell widths
 const MAX_RINGS = 4;
@@ -30,6 +31,7 @@ export class HexNest extends LitElement {
 		session: { attribute: false },
 		pages: { attribute: false },
 		editing: { type: Boolean, reflect: true },
+		notices: { attribute: false },
 		size: { state: true },
 		selected: { state: true },
 		status: { state: true }
@@ -125,6 +127,21 @@ export class HexNest extends LitElement {
 			.inert {
 				pointer-events: none;
 			}
+			/* Notifications bar, under the nest. */
+			.notices {
+				position: absolute;
+				inset-inline: 0;
+				inset-block-end: max(1.25rem, env(safe-area-inset-bottom));
+				display: flex;
+				justify-content: center;
+				padding-inline: 1rem;
+			}
+			.notices hex-notices {
+				inline-size: min(40rem, 100%);
+			}
+			.notices:has(hex-notices[hidden]) {
+				display: none;
+			}
 			.hintbar {
 				position: absolute;
 				inset-inline: 0;
@@ -179,6 +196,8 @@ export class HexNest extends LitElement {
 	declare session: { signedIn: boolean; name: string; level: number } | undefined;
 	declare pages: { id: string; title: string }[];
 	declare editing: boolean;
+	/** Notifications for the person on the terminal (THEMES.md), newest first. */
+	declare notices: Notice[];
 	declare size: number;
 	declare selected: string | null;
 	declare status: string;
@@ -195,6 +214,7 @@ export class HexNest extends LitElement {
 		this.elements = [];
 		this.pages = [];
 		this.editing = false;
+		this.notices = [];
 		this.size = 128;
 		this.selected = null;
 		this.status = '';
@@ -224,6 +244,7 @@ export class HexNest extends LitElement {
 			const ids = new Set(this.elements.map((e) => e.id));
 			for (const id of this.#widgets.keys()) if (!ids.has(id)) this.#widgets.delete(id);
 		}
+		if (changed.has('notices') && !changed.has('elements') && !changed.has('editing')) this.#fit();
 		if (changed.has('elements') || changed.has('editing')) {
 			this.#placed = place(this.elements.map((e) => ({ id: e.id, cell: e.options?.cell })));
 			// In edit mode one more ring, for room to move into.
@@ -239,14 +260,19 @@ export class HexNest extends LitElement {
 		this.#refocus = null;
 	}
 
+	get #barShown() {
+		return this.notices.some((n) => !n.read) && !this.editing;
+	}
+
 	/** Cell width so that every ring fits the page, between 5.5rem (44 px targets and room for names) and 11rem. */
 	#fit() {
 		const w = this.clientWidth || innerWidth;
-		const h = this.clientHeight || innerHeight;
+		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+		// The notifications bar takes the bottom: keep the nest clear of it (on both sides, it stays centered).
+		const h = (this.clientHeight || innerHeight) - (this.#barShown ? 2 * 5.5 * rem : 0);
 		const n = 2 * this.#rings + 1;
 		const byWidth = w / (n * (1 + GAP) + 0.4);
 		const byHeight = h / ((n - 1) * 0.75 * HEX_RATIO * (1 + GAP) + HEX_RATIO + 0.5);
-		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 		this.size = Math.round(Math.max(5.5 * rem, Math.min(11 * rem, byWidth, byHeight)));
 	}
 
@@ -369,6 +395,9 @@ export class HexNest extends LitElement {
 					</div>`
 				)}
 			</div>
+			${this.notices.length && !this.editing
+				? html`<div class="notices"><hex-notices .notices=${this.notices}></hex-notices></div>`
+				: nothing}
 			<p class="vh" role="status">${this.status}</p>`;
 	}
 }

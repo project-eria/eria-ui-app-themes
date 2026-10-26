@@ -2,6 +2,7 @@
 // elements. Colors come from the aspect the app loads (aspects/nuit.css).
 import { HexClock } from './clock';
 import { HexCore } from './core';
+import { HexNotices } from './notices';
 import { HexPower } from './power';
 import { HexReading } from './reading';
 import { HexFan } from './fan';
@@ -27,7 +28,8 @@ const elements = {
 	'hex-nest': HexNest,
 	'hex-clock': HexClock,
 	'hex-reading': HexReading,
-	'hex-power': HexPower
+	'hex-power': HexPower,
+	'hex-notices': HexNotices
 };
 for (const [tag, element] of Object.entries(elements)) {
 	if (!customElements.get(tag)) customElements.define(tag, element);
@@ -48,6 +50,7 @@ export * from './detail';
 export { HexClock } from './clock';
 export { HexReading } from './reading';
 export { HexPower } from './power';
+export { HexNotices } from './notices';
 export { NARROW, type SideAlign, type SideShape } from './side';
 export * from './geometry';
 
@@ -65,6 +68,7 @@ declare global {
 		'hex-clock': HexClock;
 		'hex-reading': HexReading;
 		'hex-power': HexPower;
+		'hex-notices': HexNotices;
 		'hex-nest': HexNest;
 	}
 }
