@@ -19,7 +19,7 @@ const actions: Record<string, MockAction> = {
 };
 
 const meta: Meta<Args> = {
-	title: 'Hex/Volets',
+	title: 'Hex/Hexagones/Volets',
 	component: 'hex-shutter',
 	args: { label: 'Volets', position: 40, positionable: true, viewonly: false },
 	render: (a) =>

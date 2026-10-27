@@ -76,6 +76,11 @@ const preview: Preview = {
 			return story();
 		}
 	],
-	parameters: { layout: 'centered', a11y: { test: 'error' } }
+	parameters: {
+		layout: 'centered',
+		a11y: { test: 'error' },
+		// Grouped by kind: page types, hexagon widgets, simple widgets, shared parts.
+		options: { storySort: { order: ['Hex', ['Pages', 'Hexagones', 'Simples', 'Composants']] } }
+	}
 };
 export default preview;

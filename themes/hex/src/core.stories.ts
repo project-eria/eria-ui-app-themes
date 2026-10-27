@@ -21,7 +21,7 @@ const withEvents = (content: unknown) =>
 	</div>`;
 
 const meta: Meta<Args> = {
-	title: 'Hex/Centre',
+	title: 'Hex/Hexagones/Centre',
 	component: 'hex-core',
 	args: { mode: 'guest', user: 'Cédric' },
 	argTypes: { mode: { control: 'inline-radio', options: ['guest', 'user', 'admin'] } },

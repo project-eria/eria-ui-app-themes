@@ -18,7 +18,7 @@ const actions: Record<string, MockAction> = {
 
 /** Provisional property and action names (no ERIA capability yet): see fan.ts. */
 const meta: Meta<Args> = {
-	title: 'Hex/VMC',
+	title: 'Hex/Hexagones/VMC',
 	component: 'hex-fan',
 	args: { label: 'VMC', speed: 2, boost: false, viewonly: false },
 	render: (a) =>

@@ -4,10 +4,11 @@ import './index';
 import { mockThing, toggle } from './mock-thing';
 
 /**
- * Indicators beside the nest. Each one has two shapes: "column" (tablet,
+ * Simple widgets (clock, readings, consumption), beside the nest or in the
+ * bar of a room page. Each one has two shapes: "column" (tablet,
  * desktop) and "chip" (phone, under the nest); "auto" picks by screen width.
  */
-const meta: Meta = { title: 'Hex/Côtés' };
+const meta: Meta = { title: 'Hex/Simples' };
 export default meta;
 
 const fixed = new Date('2026-10-19T18:42:00');

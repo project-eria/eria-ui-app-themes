@@ -10,7 +10,7 @@ interface Args {
 }
 
 const meta: Meta<Args> = {
-	title: 'Hex/Navigation',
+	title: 'Hex/Hexagones/Navigation',
 	component: 'hex-nav',
 	args: { label: 'Étage', icon: 'arrow', href: '#etage', current: false },
 	argTypes: { icon: { control: 'select', options: ['arrow', 'home', 'light', 'heat', 'shutter', 'plus'] } },

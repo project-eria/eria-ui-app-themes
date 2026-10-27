@@ -3,7 +3,7 @@ import { html } from '/_sdk/eria-widgets.js';
 
 import { iconNames as NAMES } from './index';
 
-const meta: Meta = { title: 'Hex/Icônes', component: 'hex-icon' };
+const meta: Meta = { title: 'Hex/Composants/Icônes', component: 'hex-icon' };
 export default meta;
 
 /** One SVG file per icon (themes/hex/icons), painted in the current color. */

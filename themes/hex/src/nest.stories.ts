@@ -9,7 +9,7 @@ import { mockThing, toggle } from './mock-thing';
  * replay the entrance. "Modification": the page editor's mode — choose an
  * element, then a cell; the story moves it as the app would.
  */
-const meta: Meta = { title: 'Hex/Nid', parameters: { layout: 'fullscreen' } };
+const meta: Meta = { title: 'Hex/Pages/Nid', parameters: { layout: 'fullscreen' } };
 export default meta;
 
 const el = (id: string, name: string, tag: string, props: Record<string, unknown>, options: Record<string, unknown> = {}): ThemeElement => ({

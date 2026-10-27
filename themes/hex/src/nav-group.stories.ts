@@ -24,7 +24,7 @@ const report = (e: Event) => {
 };
 
 const meta: Meta<Args> = {
-	title: 'Hex/Groupe de liens',
+	title: 'Hex/Hexagones/Groupe de liens',
 	component: 'hex-nav-group',
 	parameters: { layout: 'centered' },
 	args: { label: 'Pièces', icon: 'home', count: 4 },

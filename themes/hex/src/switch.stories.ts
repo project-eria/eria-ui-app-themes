@@ -31,7 +31,7 @@ const withErrors = (content: unknown) =>
 	</div>`;
 
 const meta: Meta<Args> = {
-	title: 'Hex/Interrupteur',
+	title: 'Hex/Hexagones/Interrupteur',
 	component: 'hex-switch',
 	args: { label: 'Plafonnier', category: 'light', icon: 'light', on: false, viewonly: false, online: true, fail: false, details: false },
 	argTypes: {

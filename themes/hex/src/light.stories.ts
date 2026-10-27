@@ -16,7 +16,7 @@ interface Args {
 const fade: MockAction = (_v, input) => ({ brightness: input, on: true });
 
 const meta: Meta<Args> = {
-	title: 'Hex/Lumière',
+	title: 'Hex/Hexagones/Lumière',
 	component: 'hex-light',
 	args: { label: 'Lumières', on: true, brightness: 60, dimmable: true, rooms: true, viewonly: false },
 	render: (a) => {
