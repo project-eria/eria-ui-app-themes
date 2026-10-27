@@ -1,0 +1,12 @@
+{
+	"name": { "fr": "Salon (démo)", "en": "Living room (demo)" },
+	"width": 800,
+	"height": 600,
+	"base": "base.svg",
+	"plan": "plan.svg",
+	"layers": [
+		{ "id": "suspension", "name": { "fr": "Suspension allumée", "en": "Pendant on" }, "file": "suspension.svg", "when": "on", "blend": "screen" },
+		{ "id": "lampadaire", "name": { "fr": "Lampadaire allumé", "en": "Floor lamp on" }, "file": "lampadaire.svg", "when": "on", "blend": "screen" },
+		{ "id": "volet", "name": { "fr": "Volet fermé", "en": "Shutter closed" }, "file": "volet.svg", "when": "off" }
+	]
+}

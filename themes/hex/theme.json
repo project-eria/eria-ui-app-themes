@@ -5,21 +5,52 @@
 	"sdk": 2,
 	"entry": "index.js",
 	"aspects": [{ "id": "nuit", "name": "Nuit", "css": "aspects/nuit.css", "scheme": "dark" }],
-	"pages": [{ "tag": "hex-nest", "layout": "nid", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"] }],
+	"pages": [
+		{ "tag": "hex-nest", "layout": "nid", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"] },
+		{ "tag": "hex-room", "layout": "piece", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"] }
+	],
 	"widgets": [
 		{ "tag": "hex-light", "accepts": [{ "service": "LightBasic" }, { "service": "LightDimmer" }] },
 		{ "tag": "hex-shutter", "accepts": [{ "service": "ShutterBasic" }, { "service": "ShutterPosition" }] },
+		{ "tag": "hex-choice", "accepts": [{ "choice": true }] },
 		{ "tag": "hex-switch", "accepts": [{ "property": "boolean" }] },
 		{ "tag": "hex-nav", "accepts": [{ "app": "navigation" }] },
 		{ "tag": "hex-nav-group", "accepts": [{ "app": "navigation-group" }] }
 	],
 	"options": {
 		"theme": {},
-		"page": {},
+		"page": {
+			"room": {
+				"default": "salon",
+				"label": { "fr": "Images de la pièce (page Pièce)", "en": "Room images (Room page)" },
+				"choices": [{ "value": "salon", "label": { "fr": "Salon (démo)", "en": "Living room (demo)" } }]
+			},
+			"floor": { "default": "", "label": { "fr": "Étage (page Pièce)", "en": "Floor (Room page)" } },
+			"back": { "default": "", "label": { "fr": "Page du bouton retour (id, page Pièce)", "en": "Back button page (id, Room page)" } }
+		},
 		"element": {
 			"cell": { "default": null },
 			"page": { "default": "" },
 			"pages": { "default": [] },
+			"choices": { "default": null },
+			"zone": {
+				"default": "room",
+				"label": { "fr": "Place (page Pièce)", "en": "Place (Room page)" },
+				"choices": [
+					{ "value": "room", "label": { "fr": "Autour de l'image", "en": "Around the image" } },
+					{ "value": "bar", "label": { "fr": "Dans la barre du haut", "en": "In the top bar" } }
+				]
+			},
+			"layer": {
+				"default": "",
+				"label": { "fr": "Calque de l'image (page Pièce)", "en": "Image layer (Room page)" },
+				"choices": [
+					{ "value": "", "label": { "fr": "Aucun", "en": "None" } },
+					{ "value": "suspension", "label": { "fr": "Suspension allumée", "en": "Pendant on" } },
+					{ "value": "lampadaire", "label": { "fr": "Lampadaire allumé", "en": "Floor lamp on" } },
+					{ "value": "volet", "label": { "fr": "Volet fermé", "en": "Shutter closed" } }
+				]
+			},
 			"category": {
 				"default": "",
 				"label": { "fr": "Couleur (catégorie)", "en": "Color (category)" },

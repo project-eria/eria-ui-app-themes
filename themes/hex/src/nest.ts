@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues, widget, type ThemeElement, type Notice } from '/_sdk/eria-widgets.js';
 import { hexFrame, hexStyles } from './base';
+import { backdropStyles } from './backdrop';
 import { HEX_CLIP, HEX_RATIO, axialToPixel, place, ringOf, ringsOf, spiral, type Cell } from './geometry';
 import { t } from './i18n';
 import './core';
@@ -39,13 +40,13 @@ export class HexNest extends LitElement {
 
 	static styles = [
 		hexStyles,
+		backdropStyles,
 		css`
 			:host {
 				display: block;
 				position: relative;
 				min-block-size: 100svh;
 				overflow: hidden;
-				background: var(--eria-bg, Canvas);
 				color: var(--eria-ink, CanvasText);
 				font-family: var(--eria-font, system-ui, sans-serif);
 				/* The cells of the nest are sized by the page, not by their own default. */

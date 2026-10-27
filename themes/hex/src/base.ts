@@ -313,6 +313,22 @@ export class HexDevice extends EriaWidget {
 		}
 	}
 
+	#lit: boolean | undefined;
+
+	/**
+	 * Tells the page whether the cell is lit (on, open…): `data-lit` on the host
+	 * and a bubbling `hex-lit {lit}` event when it changes. The room page shows
+	 * the image layers of its elements from it.
+	 */
+	protected updated(changed: PropertyValues<this>) {
+		super.updated(changed);
+		const lit = this.renderRoot.querySelector('.cell')?.classList.contains('lit') ?? false;
+		if (lit === this.#lit) return;
+		this.#lit = lit;
+		this.toggleAttribute('data-lit', lit);
+		this.dispatchEvent(new CustomEvent('hex-lit', { detail: { lit }, bubbles: true }));
+	}
+
 	/** The cell: outline + the control (whose class must be `hit`). */
 	protected renderCell(lit: boolean, control: TemplateResult): TemplateResult {
 		return html`<div class="cell breathe ${lit ? 'lit' : ''} ${this.viewonly ? 'ro' : ''}" part="cell">

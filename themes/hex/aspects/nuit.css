@@ -1,5 +1,5 @@
 /*
- * Hex, aspect Nuit (PLAN §5.6): plain black ground, luminous outlines. Self-
+ * Hex, aspect Nuit (PLAN §5.6): night-blue ground (2026-10-25, was black), luminous outlines. Self-
  * contained: set on the nest itself, so it wins over the app's own aspect
  * (Ardoise, Contraste) that stays on <html>. Every outline color is ≥ 3:1 and
  * every text ≥ 4.5:1 against the surfaces below (REPORT.md §4).
@@ -7,11 +7,12 @@
 hex-nest,
 [data-hex-aspect='nuit'] {
 	color-scheme: dark;
-	--eria-bg: #000000;
-	--eria-surface: #0d1216;
+	/* Solid fallback; the page draws --eria-hex-backdrop (lightest point #27314a, contrasts measured on it). */
+	--eria-bg: #121829;
+	--eria-surface: #161e30;
 	--eria-ink: #e8eef2;
 	--eria-muted: #a8b3bb;
-	--eria-line: #6f7e88;
+	--eria-line: #7d8bab;
 	--eria-focus: #7fb0ff;
 	--eria-focus-width: 3px;
 	--eria-danger: #ff9b9b;
@@ -39,6 +40,11 @@ hex-nest,
 
 	--eria-hex-glow: drop-shadow(0 0 0.55rem color-mix(in oklab, var(--cat, currentColor) 55%, transparent));
 	--eria-hex-glow-strong: drop-shadow(0 0 1.1rem color-mix(in oklab, var(--cat, currentColor) 80%, transparent));
+	--eria-hex-backdrop: radial-gradient(ellipse 55% 50% at 50% 50%, rgb(130 160 230 / 0.2), rgb(130 160 230 / 0) 70%),
+		radial-gradient(ellipse 45% 40% at 12% 95%, rgb(245 190 79 / 0.07), rgb(245 190 79 / 0) 70%),
+		linear-gradient(160deg, #27314a 0%, #171d2e 42%, #0b0f1a 100%);
+	--eria-hex-grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='83.14'%3E%3Cpath d='M24 0L48 13.86V41.57L24 55.43L0 41.57V13.86ZM24 55.43V83.14' fill='none' stroke='%23a9bde8' stroke-opacity='.07'/%3E%3C/svg%3E");
+
 	/* Plays of every looping animation (each ≤ 5 s, SC 2.2.2). */
 	--eria-hex-loops: 1;
 }
@@ -47,7 +53,10 @@ hex-nest,
    text ≥ 7:1, stronger outlines, thicker focus, no halo (as Base's Contraste). */
 :root[data-contrast] hex-nest,
 :root[data-contrast] [data-hex-aspect='nuit'] {
+	--eria-bg: #000000;
 	--eria-surface: #000000;
+	--eria-hex-backdrop: none;
+	--eria-hex-grid: none;
 	--eria-ink: #ffffff;
 	--eria-muted: #d4d4d4;
 	--eria-line: #a3a3a3;

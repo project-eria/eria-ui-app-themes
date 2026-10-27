@@ -37,41 +37,43 @@ Entrance (850 ms, staggered 60 ms), state transition (0.3 s), one 3.8 s glow bre
 - [x] **Axe-Core:** axe-core 4.11.0 (`wcag2a/aa`, `wcag21a/aa`, `wcag22aa`) on the nest stories « Connecté » and « Modification » (an element chosen): **0 violations**.
 - [x] **Reading order:** center, then ring 1 clockwise from the top, then ring 2 (DOM order read in Storybook).
 - [x] **Placing:** choosing « Salon » then a free cell moves it, announces « « Salon » placé dans l'anneau 2. » and puts the focus back on its button (scripted in Storybook).
-- [x] **Contrast, aspect Nuit** (WCAG formula; surface #0d1216, background #000000; a lit cell mixes 16 % of its category into the surface):
+- [x] **Contrast, aspect Nuit** (WCAG formula; night blue since 2026-10-25: surface #161e30, background measured at the lightest point of its gradient #27314a, the grid of hexagons at 7 % adds no measurable change; a lit cell mixes 16 % of its category into the surface; high contrast keeps the black of 2026-10-18):
   | Pair | Foreground | Background | Ratio | Floor | Result |
   | :--- | :--- | :--- | ---: | ---: | :--- |
-  | Text on surface | #e8eef2 | #0d1216 | 16.09:1 | 4.5:1 | ✅ |
-  | Text on background | #e8eef2 | #000000 | 17.94:1 | 4.5:1 | ✅ |
-  | Secondary text on surface | #a8b3bb | #0d1216 | 8.81:1 | 4.5:1 | ✅ |
-  | Secondary text on background | #a8b3bb | #000000 | 9.83:1 | 4.5:1 | ✅ |
-  | Cell outline on surface | #6f7e88 | #0d1216 | 4.50:1 | 3:1 | ✅ |
-  | Cell outline on background | #6f7e88 | #000000 | 5.02:1 | 3:1 | ✅ |
-  | Focus ring on surface | #7fb0ff | #0d1216 | 8.57:1 | 3:1 | ✅ |
-  | Focus ring on background | #7fb0ff | #000000 | 9.56:1 | 3:1 | ✅ |
-  | Navigation / accent on surface | #3fd9d0 | #0d1216 | 10.80:1 | 3:1 | ✅ |
-  | Navigation / accent on background | #3fd9d0 | #000000 | 12.05:1 | 3:1 | ✅ |
-  | Light on surface | #f5d04c | #0d1216 | 12.56:1 | 3:1 | ✅ |
-  | Light on background | #f5d04c | #000000 | 14.01:1 | 3:1 | ✅ |
-  | Heating on surface | #ff6b5b | #0d1216 | 6.73:1 | 3:1 | ✅ |
-  | Heating on background | #ff6b5b | #000000 | 7.51:1 | 3:1 | ✅ |
-  | Air on surface | #5aa9ff | #0d1216 | 7.67:1 | 3:1 | ✅ |
-  | Air on background | #5aa9ff | #000000 | 8.55:1 | 3:1 | ✅ |
-  | Openings on surface | #c49bff | #0d1216 | 8.50:1 | 3:1 | ✅ |
-  | Openings on background | #c49bff | #000000 | 9.48:1 | 3:1 | ✅ |
-  | Security on surface | #ff6fa8 | #0d1216 | 7.26:1 | 3:1 | ✅ |
-  | Security on background | #ff6fa8 | #000000 | 8.09:1 | 3:1 | ✅ |
-  | Energy on surface | #a3e05a | #0d1216 | 11.99:1 | 3:1 | ✅ |
-  | Energy on background | #a3e05a | #000000 | 13.37:1 | 3:1 | ✅ |
-  | Mood on surface | #d9dee5 | #0d1216 | 13.93:1 | 3:1 | ✅ |
-  | Mood on background | #d9dee5 | #000000 | 15.53:1 | 3:1 | ✅ |
-  | Text on a lit light cell | #e8eef2 | #32301f | 11.37:1 | 4.5:1 | ✅ |
-  | Secondary text on a lit light cell | #a8b3bb | #32301f | 6.23:1 | 4.5:1 | ✅ |
-  | Text on a lit heating cell | #e8eef2 | #342021 | 13.05:1 | 4.5:1 | ✅ |
-  | Secondary text on a lit heating cell | #a8b3bb | #342021 | 7.15:1 | 4.5:1 | ✅ |
-  | Text on a lit security cell | #e8eef2 | #34212d | 12.80:1 | 4.5:1 | ✅ |
-  | Secondary text on a lit security cell | #a8b3bb | #34212d | 7.01:1 | 4.5:1 | ✅ |
-  | Text on a lit navigation cell | #e8eef2 | #153234 | 11.67:1 | 4.5:1 | ✅ |
-  | Secondary text on a lit navigation cell | #a8b3bb | #153234 | 6.39:1 | 4.5:1 | ✅ |
+  | Text on surface | #e8eef2 | #161e30 | 14.21:1 | 4.5:1 | ✅ |
+  | Text on background | #e8eef2 | #27314a | 11.05:1 | 4.5:1 | ✅ |
+  | Secondary text on surface | #a8b3bb | #161e30 | 7.79:1 | 4.5:1 | ✅ |
+  | Secondary text on background | #a8b3bb | #27314a | 6.05:1 | 4.5:1 | ✅ |
+  | Cell outline on surface | #7d8bab | #161e30 | 4.87:1 | 3:1 | ✅ |
+  | Cell outline on background | #7d8bab | #27314a | 3.79:1 | 3:1 | ✅ |
+  | Focus ring on surface | #7fb0ff | #161e30 | 7.57:1 | 3:1 | ✅ |
+  | Focus ring on background | #7fb0ff | #27314a | 5.88:1 | 3:1 | ✅ |
+  | Navigation / accent on surface | #3fd9d0 | #161e30 | 9.54:1 | 3:1 | ✅ |
+  | Navigation / accent on background | #3fd9d0 | #27314a | 7.42:1 | 3:1 | ✅ |
+  | Light on surface | #f5d04c | #161e30 | 11.10:1 | 3:1 | ✅ |
+  | Light on background | #f5d04c | #27314a | 8.62:1 | 3:1 | ✅ |
+  | Heating on surface | #ff6b5b | #161e30 | 5.95:1 | 3:1 | ✅ |
+  | Heating on background | #ff6b5b | #27314a | 4.62:1 | 3:1 | ✅ |
+  | Air on surface | #5aa9ff | #161e30 | 6.78:1 | 3:1 | ✅ |
+  | Air on background | #5aa9ff | #27314a | 5.27:1 | 3:1 | ✅ |
+  | Openings on surface | #c49bff | #161e30 | 7.51:1 | 3:1 | ✅ |
+  | Openings on background | #c49bff | #27314a | 5.84:1 | 3:1 | ✅ |
+  | Security on surface | #ff6fa8 | #161e30 | 6.41:1 | 3:1 | ✅ |
+  | Security on background | #ff6fa8 | #27314a | 4.98:1 | 3:1 | ✅ |
+  | Energy on surface | #a3e05a | #161e30 | 10.59:1 | 3:1 | ✅ |
+  | Energy on background | #a3e05a | #27314a | 8.23:1 | 3:1 | ✅ |
+  | Mood on surface | #d9dee5 | #161e30 | 12.30:1 | 3:1 | ✅ |
+  | Mood on background | #d9dee5 | #27314a | 9.56:1 | 3:1 | ✅ |
+  | Text on a lit light cell | #e8eef2 | #34383b | 10.11:1 | 4.5:1 | ✅ |
+  | Secondary text on a lit light cell | #a8b3bb | #34383b | 5.54:1 | 4.5:1 | ✅ |
+  | Text on a lit heating cell | #e8eef2 | #382c39 | 11.30:1 | 4.5:1 | ✅ |
+  | Secondary text on a lit heating cell | #a8b3bb | #382c39 | 6.19:1 | 4.5:1 | ✅ |
+  | Text on a lit security cell | #e8eef2 | #382c42 | 11.16:1 | 4.5:1 | ✅ |
+  | Secondary text on a lit security cell | #a8b3bb | #382c42 | 6.12:1 | 4.5:1 | ✅ |
+  | Text on a lit navigation cell | #e8eef2 | #1f3847 | 10.46:1 | 4.5:1 | ✅ |
+  | Secondary text on a lit navigation cell | #a8b3bb | #1f3847 | 5.73:1 | 4.5:1 | ✅ |
+  | Text on a lit openings cell | #e8eef2 | #2e304d | 10.90:1 | 4.5:1 | ✅ |
+  | Secondary text on a lit openings cell | #a8b3bb | #2e304d | 5.97:1 | 4.5:1 | ✅ |
 - [x] **Motion:** the decorative rings turn continuously (90 s and 46 s per turn, Cédric 2026-10-19); the pause of SC 2.2.2 is the terminal's display option « Sans mouvement continu » (measured in Chromium 2026-10-20: rings `paused` with it, no animation with « Aucune » or the system's reduce setting).
 - [ ] **In the app:** keyboard, screen reader and reduced motion inside the Tauri window — Cédric.
 

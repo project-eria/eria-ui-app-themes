@@ -1,5 +1,6 @@
 // Hex theme (PLAN §5.00, §5.6): importing this module registers the custom
 // elements. Colors come from the aspect the app loads (aspects/nuit.css).
+import { HexChoice } from './choice';
 import { HexClock } from './clock';
 import { HexCore } from './core';
 import { HexNotices } from './notices';
@@ -13,6 +14,7 @@ import { HexIcon } from './icon';
 import { HexNav } from './nav';
 import { HexNavGroup } from './nav-group';
 import { HexNest } from './nest';
+import { HexRoom } from './room';
 import { HexSwitch } from './switch';
 
 const elements = {
@@ -21,11 +23,13 @@ const elements = {
 	'hex-nav': HexNav,
 	'hex-nav-group': HexNavGroup,
 	'hex-switch': HexSwitch,
+	'hex-choice': HexChoice,
 	'hex-light': HexLight,
 	'hex-shutter': HexShutter,
 	'hex-fan': HexFan,
 	'hex-row': HexRow,
 	'hex-nest': HexNest,
+	'hex-room': HexRoom,
 	'hex-clock': HexClock,
 	'hex-reading': HexReading,
 	'hex-power': HexPower,
@@ -41,11 +45,13 @@ export { HexIcon, iconNames } from './icon';
 export { HexNav } from './nav';
 export { HexNavGroup, type GroupLink } from './nav-group';
 export { HexSwitch } from './switch';
+export { HexChoice, type HexChoiceItem } from './choice';
 export { HexLight, type Member } from './light';
 export { HexShutter } from './shutter';
 export { HexFan } from './fan';
 export { HexRow } from './row';
 export { HexNest } from './nest';
+export { HexRoom, rooms, type Room, type RoomLayer } from './room';
 export * from './detail';
 export { HexClock } from './clock';
 export { HexReading } from './reading';
@@ -61,6 +67,7 @@ declare global {
 		'hex-nav': HexNav;
 		'hex-nav-group': HexNavGroup;
 		'hex-switch': HexSwitch;
+		'hex-choice': HexChoice;
 		'hex-light': HexLight;
 		'hex-shutter': HexShutter;
 		'hex-fan': HexFan;
@@ -70,5 +77,6 @@ declare global {
 		'hex-power': HexPower;
 		'hex-notices': HexNotices;
 		'hex-nest': HexNest;
+		'hex-room': HexRoom;
 	}
 }
