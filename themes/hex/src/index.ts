@@ -1,8 +1,9 @@
 // Hex theme (PLAN §5.00, §5.6): importing this module registers the custom
 // elements. Colors come from the aspect the app loads (aspects/nuit.css).
 import { HexChoice } from './choice';
+import { HexAccount } from './account';
+import { HexLogo } from './logo';
 import { HexClock } from './clock';
-import { HexCore } from './core';
 import { HexNotices } from './notices';
 import { HexPower } from './power';
 import { HexReading } from './reading';
@@ -19,7 +20,8 @@ import { HexSwitch } from './switch';
 
 const elements = {
 	'hex-icon': HexIcon,
-	'hex-core': HexCore,
+	'hex-logo': HexLogo,
+	'hex-account': HexAccount,
 	'hex-nav': HexNav,
 	'hex-nav-group': HexNavGroup,
 	'hex-switch': HexSwitch,
@@ -40,7 +42,8 @@ for (const [tag, element] of Object.entries(elements)) {
 }
 
 export { CATEGORIES, HexDevice, hexFrame, hexStyles, type HexCategory, type ThingHandle } from './base';
-export { HexCore, type HexMode } from './core';
+export { HexLogo } from './logo';
+export { HexAccount, type HexSession } from './account';
 export { HexIcon, iconNames } from './icon';
 export { HexNav } from './nav';
 export { HexNavGroup, type GroupLink } from './nav-group';
@@ -63,7 +66,8 @@ export * from './geometry';
 declare global {
 	interface HTMLElementTagNameMap {
 		'hex-icon': HexIcon;
-		'hex-core': HexCore;
+		'hex-logo': HexLogo;
+		'hex-account': HexAccount;
 		'hex-nav': HexNav;
 		'hex-nav-group': HexNavGroup;
 		'hex-switch': HexSwitch;

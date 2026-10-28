@@ -4,6 +4,7 @@ import { hexFrame, hexStyles } from './base';
 import { HEX_CLIP } from './geometry';
 import { t } from './i18n';
 import { NARROW } from './side';
+import './account';
 import './icon';
 import './notices';
 
@@ -180,56 +181,12 @@ export class HexRoom extends LitElement {
 			.barw .slot > * {
 				--eria-hex-size: 4.5rem;
 			}
-			.acct {
-				appearance: none;
-				display: flex;
-				align-items: center;
-				gap: 0.6rem;
-				margin: 0 0 0 auto;
-				padding: 0;
-				border: 0;
-				background: none;
-				color: inherit;
-				font: inherit;
-				cursor: pointer;
-				text-align: start;
+			hex-account {
+				margin-inline-start: auto;
 			}
-			.acct .mini .frame polygon {
-				stroke: var(--eria-accent, LinkText);
-				fill: color-mix(in oklab, var(--eria-accent, LinkText) 14%, var(--eria-hex-surface, Canvas));
-			}
-			.acct.guest .mini .frame polygon {
-				stroke: var(--eria-hex-edge, GrayText);
-				stroke-dasharray: 4 4;
-				fill: var(--eria-hex-surface, Canvas);
-			}
-			.acct .mini .glyph {
-				position: absolute;
-				inset: 0;
-				display: grid;
-				place-items: center;
-				color: var(--eria-accent, LinkText);
-				font-weight: 700;
-			}
-			.acct:focus-visible {
-				outline: none;
-			}
-			.acct:focus-visible .mini .frame polygon,
 			.mini:has(.hit:focus-visible) .frame polygon {
 				stroke: var(--eria-focus, Highlight);
 				stroke-width: calc(var(--eria-focus-width, 3px) * 1.5);
-				stroke-dasharray: none;
-			}
-			.acct-text {
-				display: flex;
-				flex-direction: column;
-			}
-			.acct-text b {
-				font-weight: 700;
-			}
-			.acct-text span {
-				font-size: 0.875rem;
-				color: var(--eria-muted, GrayText);
 			}
 
 			/* Room */
@@ -706,21 +663,6 @@ export class HexRoom extends LitElement {
 		this.dispatchEvent(new CustomEvent('eria-navigate', { detail: { page }, bubbles: true, composed: true }));
 	};
 
-	#account() {
-		const s = this.session;
-		const signedIn = s?.signedIn ?? false;
-		const initial = (s?.name ?? '').trim().charAt(0).toUpperCase();
-		return html`<button
-			class="acct ${signedIn ? '' : 'guest'}"
-			@click=${() => this.dispatchEvent(new CustomEvent(signedIn ? 'eria-signout' : 'eria-signin', { bubbles: true, composed: true }))}
-		>
-			<span class="mini" aria-hidden="true">${hexFrame()}<span class="glyph">${signedIn ? initial : nothing}</span></span>
-			<span class="acct-text">
-				${signedIn ? html`<b>${s!.name}</b><span>${t('signOut')}</span>` : html`<b>${t('login')}</b><span>${t('fullAccess')}</span>`}
-			</span>
-		</button>`;
-	}
-
 	#slot(e: ThemeElement, n: number) {
 		const drawn = this.#widgetOf(e);
 		const body =
@@ -796,7 +738,7 @@ export class HexRoom extends LitElement {
 				</div>
 				${plan ? html`<img class="plan" src=${plan} alt=${t('planAlt', { title })} />` : nothing}
 				<div class="barw">${bar.map((e) => this.#slot(e, 0))}</div>
-				${this.#account()}
+				<hex-account .session=${this.session}></hex-account>
 				${this.editing ? html`<p class="hintbar" id="room-hint">${t('roomHint')}</p>` : nothing}
 			</header>
 			<main style="--n:${n}">

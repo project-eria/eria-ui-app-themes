@@ -3,7 +3,7 @@
 > Marking legend: `[x]` verified with evidence · `[!]` failed · `[~]` partial, missing part written · `[ ]` not verified, reason written.
 
 ## 📌 Validation Context
-- **Feature:** Hex theme — page type `hex-nest` (lot 22: cell per element, edit mode for placing them, center sign-in / sign-out), widgets `hex-light`, `hex-shutter`, `hex-switch`, `hex-nav`, `hex-core`, `hex-icon`, full-screen details, aspect Nuit. Checked in Storybook; inside the app (Tauri window) not yet.
+- **Feature:** Hex theme — page type `hex-nest` (lot 22: cell per element, edit mode for placing them, center sign-in / sign-out, since 2026-10-28 a logo in the center and `hex-account` top left), widgets `hex-light`, `hex-shutter`, `hex-switch`, `hex-nav`, `hex-icon`, full-screen details, aspect Nuit. Checked in Storybook; inside the app (Tauri window) not yet.
 - **Test date:** 2026-10-10, nest 2026-10-18
 - **Standard version:** 2.2.0
 - **Profile:** Standard (AA), 44 × 44 px targets (PLAN.md §4).

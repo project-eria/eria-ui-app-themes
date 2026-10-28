@@ -9,7 +9,7 @@ as signed archives and added without recompiling the app. Contract:
 
 | Theme | Folder | Status |
 |---|---|---|
-| Hex — nest of hexagons (PLAN §5.6) | [`themes/hex`](themes/hex) | page types `hex-nest` (cell chosen per element, edit mode for placing them) and `hex-room` (layout « piece »: bar with floor plan, isometric render by layers with the hexagons around it, demo images in `rooms/salon`); widgets `hex-light`, `hex-shutter`, `hex-switch`, `hex-nav`, `hex-nav-group`, `hex-choice` (one or several values, as petals); indicators beside the nest `hex-clock`, `hex-reading`, `hex-power` (column or chip); notifications bar and panel `hex-notices`; aspect Nuit (night blue). `hex-fan` waits for a fan capability |
+| Hex — nest of hexagons (PLAN §5.6) | [`themes/hex`](themes/hex) | page types `hex-nest` (logo in the center, account top left, cell chosen per element, edit mode for placing them) and `hex-room` (layout « piece »: bar with floor plan, isometric render by layers with the hexagons around it, demo images in `rooms/salon`); widgets `hex-light`, `hex-shutter`, `hex-switch`, `hex-nav`, `hex-nav-group`, `hex-choice` (one or several values, as petals); indicators beside the nest `hex-clock`, `hex-reading`, `hex-power` (column or chip); notifications bar and panel `hex-notices`; aspect Nuit (night blue). `hex-fan` waits for a fan capability |
 
 ## Layout
 

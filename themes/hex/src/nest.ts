@@ -3,7 +3,8 @@ import { hexFrame, hexStyles } from './base';
 import { backdropStyles } from './backdrop';
 import { HEX_CLIP, HEX_RATIO, axialToPixel, place, ringOf, ringsOf, spiral, type Cell } from './geometry';
 import { t } from './i18n';
-import './core';
+import './account';
+import './logo';
 import './notices';
 
 const GAP = 0.06; // gap between cells, in cell widths
@@ -142,6 +143,13 @@ export class HexNest extends LitElement {
 			}
 			.notices:has(hex-notices[hidden]) {
 				display: none;
+			}
+			/* Account, top left (the center shows the logo). */
+			.account {
+				position: absolute;
+				inset-block-start: max(1rem, env(safe-area-inset-top));
+				inset-inline-start: max(1rem, env(safe-area-inset-left));
+				z-index: 1;
 			}
 			.hintbar {
 				position: absolute;
@@ -373,18 +381,13 @@ export class HexNest extends LitElement {
 		);
 		const taken = new Set([...this.#placed.values()].map(String));
 		const free = this.editing ? spiral(this.#rings).filter((c) => !taken.has(String(c))) : [];
-		const signedIn = this.session?.signedIn ?? false;
 		return html`<h1 class="vh">${this.page?.title ?? ''}</h1>
+			<div class="account" ?inert=${this.editing}><hex-account .session=${this.session}></hex-account></div>
 			<div style="--size:${this.size}px">
 				${this.#orbit()}
 				${this.editing ? html`<p class="hintbar" aria-hidden="true">${t('editHint')}</p>` : nothing}
 				<div class="slot" style="${this.#at([0, 0])}">
-					<hex-core
-						class=${this.editing ? 'inert' : ''}
-						?inert=${this.editing}
-						mode=${signedIn ? 'user' : 'guest'}
-						user=${this.session?.name ?? ''}
-					></hex-core>
+					<hex-logo class=${this.editing ? 'inert' : ''}></hex-logo>
 				</div>
 				${elements.map((e, i) => this.#element(e, i))}
 				${free.map(
