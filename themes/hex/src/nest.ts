@@ -24,6 +24,8 @@ const MAX_RINGS = 4;
  * chosen with no element opens Hex's own « Ajouter » panel (`hex-add`, fed
  * by the app's `addable`), which fires `eria-add {cell, device, function}`;
  * without `addable`, `eria-add {cell}` lets the app open its own window.
+ * The chosen element shows « Réglages »: `eria-settings {element}` opens the
+ * app's settings panel (remove, hide, color…).
  */
 export class HexNest extends LitElement {
 	static properties = {
@@ -132,6 +134,31 @@ export class HexNest extends LitElement {
 			.inert {
 				pointer-events: none;
 			}
+			/* « Réglages » of the chosen element, astride its bottom vertex (as « Détails »). */
+			.settings {
+				position: absolute;
+				inset-block-end: -1.375rem;
+				inset-inline-start: 50%;
+				translate: -50% 0;
+				z-index: 1;
+				min-block-size: 2.75rem;
+				padding: 0 1rem;
+				border: 1.5px solid var(--eria-focus, Highlight);
+				border-radius: 1.375rem;
+				background: var(--eria-hex-surface, Canvas);
+				color: var(--eria-ink, CanvasText);
+				font: inherit;
+				font-weight: 700;
+				white-space: nowrap;
+				cursor: pointer;
+			}
+			.settings:hover {
+				background: var(--eria-hex-surface-hover, Canvas);
+			}
+			.settings:focus-visible {
+				outline: var(--eria-focus-width, 3px) solid var(--eria-focus, Highlight);
+				outline-offset: 2px;
+			}
 			/* Notifications bar, under the nest. */
 			.notices {
 				position: absolute;
@@ -218,6 +245,8 @@ export class HexNest extends LitElement {
 
 	#observer = new ResizeObserver(() => this.#fit());
 	#refocus: string | null = null;
+	/** The element whose settings are open, and its cell: if it gets removed, the focus goes to that cell. */
+	#settingsOf: { id: string; cell: string } | null = null;
 	/** The cell an element was just added to: its "Move" button gets the focus once it is there. */
 	#added: string | null = null;
 	#placed = new Map<string, Cell>();
@@ -271,6 +300,10 @@ export class HexNest extends LitElement {
 	}
 
 	protected updated() {
+		if (this.#settingsOf && !this.#placed.has(this.#settingsOf.id)) {
+			this.renderRoot.querySelector<HTMLElement>(`.free[data-cell="${this.#settingsOf.cell}"]`)?.focus();
+			this.#settingsOf = null;
+		}
 		if (this.#added) {
 			const id = [...this.#placed].find(([, c]) => String(c) === this.#added)?.[0];
 			if (id) {
@@ -336,6 +369,11 @@ export class HexNest extends LitElement {
 		this.#refocus = id;
 	}
 
+	#settings(id: string) {
+		this.#settingsOf = { id, cell: String(this.#placed.get(id)) };
+		this.dispatchEvent(new CustomEvent('eria-settings', { detail: { element: id }, bubbles: true, composed: true }));
+	}
+
 	#at([q, r]: Cell) {
 		const { x, y } = axialToPixel(q, r, this.size, this.size * GAP);
 		return `left:calc(50% + ${x}px);top:calc(50% + ${y}px)`;
@@ -384,7 +422,12 @@ export class HexNest extends LitElement {
 				? html`<div class="moving inert" inert>${body}</div>
 						<button class="pick" aria-pressed=${this.selected === e.id ? 'true' : 'false'} @click=${() => this.#pick(e.id)}>
 							<span class="vh">${t('move', { name: e.name })}</span>
-						</button>`
+						</button>
+						${this.selected === e.id
+							? html`<button class="settings" @click=${() => this.#settings(e.id)}>
+									${t('settings')}<span class="vh"> ${e.name}</span>
+								</button>`
+							: nothing}`
 				: body}
 		</div>`;
 	}
@@ -407,7 +450,7 @@ export class HexNest extends LitElement {
 				${elements.map((e, i) => this.#element(e, i))}
 				${free.map(
 					(c) => html`<div class="slot" style=${this.#at(c)}>
-						<button class="free" @click=${() => this.#drop(c)}>
+						<button class="free" data-cell=${String(c)} @click=${() => this.#drop(c)}>
 							${hexFrame()}<span class="hint" aria-hidden="true">+</span>
 							<span class="vh">${t(this.selected ? 'freeCell' : 'addHere', { n: ringOf(c) })}</span>
 						</button>
