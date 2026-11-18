@@ -7,6 +7,8 @@ import './account';
 import './logo';
 import './notices';
 import type { HexAdd } from './add';
+import './settings';
+import type { HexSettings } from './settings';
 
 const GAP = 0.06; // gap between cells, in cell widths
 const MAX_RINGS = 4;
@@ -24,8 +26,9 @@ const MAX_RINGS = 4;
  * chosen with no element opens Hex's own « Ajouter » panel (`hex-add`, fed
  * by the app's `addable`), which fires `eria-add {cell, device, function}`;
  * without `addable`, `eria-add {cell}` lets the app open its own window.
- * The chosen element shows « Réglages »: `eria-settings {element}` opens the
- * app's settings panel (remove, hide, color…).
+ * The chosen element shows « Réglages »: Hex's own settings panel
+ * (`hex-settings`), whose changes go to the app as `eria-element-set` and
+ * `eria-element-remove`. Hidden elements come in edit mode, dimmed.
  */
 export class HexNest extends LitElement {
 	static properties = {
@@ -41,6 +44,7 @@ export class HexNest extends LitElement {
 		addable: { attribute: false },
 		size: { state: true },
 		selected: { state: true },
+		editingId: { state: true },
 		status: { state: true }
 	};
 
@@ -133,6 +137,10 @@ export class HexNest extends LitElement {
 			}
 			.inert {
 				pointer-events: none;
+			}
+			/* Hidden on the page: shown in edit mode only, dimmed. */
+			.hidden-el .moving {
+				opacity: 0.4;
 			}
 			/* « Réglages » of the chosen element, astride its bottom vertex (as « Détails »). */
 			.settings {
@@ -241,6 +249,8 @@ export class HexNest extends LitElement {
 	declare addable: Addable | undefined;
 	declare size: number;
 	declare selected: string | null;
+	/** The element whose settings panel is open. */
+	declare editingId: string | null;
 	declare status: string;
 
 	#observer = new ResizeObserver(() => this.#fit());
@@ -262,6 +272,7 @@ export class HexNest extends LitElement {
 		this.notices = [];
 		this.size = 128;
 		this.selected = null;
+		this.editingId = null;
 		this.status = '';
 	}
 
@@ -301,8 +312,15 @@ export class HexNest extends LitElement {
 
 	protected updated() {
 		if (this.#settingsOf && !this.#placed.has(this.#settingsOf.id)) {
-			this.renderRoot.querySelector<HTMLElement>(`.free[data-cell="${this.#settingsOf.cell}"]`)?.focus();
+			// Removed: the focus goes to its cell, free, or taken by an element placed there in turn.
+			const cell = this.#settingsOf.cell;
+			const there = [...this.#placed].find(([, c]) => String(c) === cell)?.[0];
+			const target = there
+				? this.renderRoot.querySelector<HTMLElement>(`[data-id="${CSS.escape(there)}"] .pick`)
+				: this.renderRoot.querySelector<HTMLElement>(`.free[data-cell="${cell}"]`);
+			target?.focus();
 			this.#settingsOf = null;
+			this.selected = null;
 		}
 		if (this.#added) {
 			const id = [...this.#placed].find(([, c]) => String(c) === this.#added)?.[0];
@@ -369,9 +387,11 @@ export class HexNest extends LitElement {
 		this.#refocus = id;
 	}
 
-	#settings(id: string) {
+	async #settings(id: string) {
 		this.#settingsOf = { id, cell: String(this.#placed.get(id)) };
-		this.dispatchEvent(new CustomEvent('eria-settings', { detail: { element: id }, bubbles: true, composed: true }));
+		this.editingId = id;
+		await this.updateComplete;
+		await this.renderRoot.querySelector<HexSettings>('hex-settings')?.show();
 	}
 
 	#at([q, r]: Cell) {
@@ -417,11 +437,11 @@ export class HexNest extends LitElement {
 					</div>
 				</div>
 			</div>`;
-		return html`<div class="slot" data-id=${e.id} style="${this.#at(cell)};--eria-hex-index:${index + 1}">
+		return html`<div class=${e.hidden ? 'slot hidden-el' : 'slot'} data-id=${e.id} style="${this.#at(cell)};--eria-hex-index:${index + 1}">
 			${this.editing
 				? html`<div class="moving inert" inert>${body}</div>
 						<button class="pick" aria-pressed=${this.selected === e.id ? 'true' : 'false'} @click=${() => this.#pick(e.id)}>
-							<span class="vh">${t('move', { name: e.name })}</span>
+							<span class="vh">${t('move', { name: e.name })}${e.hidden ? ` ${t('hiddenMark')}` : ''}</span>
 						</button>
 						${this.selected === e.id
 							? html`<button class="settings" @click=${() => this.#settings(e.id)}>
@@ -466,6 +486,14 @@ export class HexNest extends LitElement {
 						.pageTitle=${this.page?.title ?? ''}
 						@eria-add=${(e: CustomEvent<{ cell: Cell }>) => (this.#added = String(e.detail.cell))}
 					></hex-add>`
+				: nothing}
+			${this.editing
+				? html`<hex-settings
+						.element=${this.elements.find((e) => e.id === this.editingId)}
+						.pages=${this.pages}
+						.page=${this.page}
+						@closed=${() => (this.editingId = null)}
+					></hex-settings>`
 				: nothing}
 			<p class="vh" role="status">${this.status}</p>`;
 	}

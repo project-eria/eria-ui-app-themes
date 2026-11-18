@@ -51,6 +51,33 @@ export const Modification: StoryObj = {
 			const nest = e.currentTarget as HTMLElement & { elements: ThemeElement[] };
 			nest.elements = nest.elements.map((x) => (x.id === element ? { ...x, options: { ...x.options, cell } } : x));
 		};
-		return html`<hex-nest data-hex-aspect="nuit" editing .page=${{ id: 'rdc', title: 'Rez-de-chaussée' }} .elements=${items} .session=${session} @eria-place=${move}></hex-nest>`;
+		// What the app does with the settings panel's changes.
+		const update = (e: Event, change: (x: ThemeElement) => ThemeElement | null) => {
+			const nest = e.currentTarget as HTMLElement & { elements: ThemeElement[] };
+			const id = (e as CustomEvent<{ element: string }>).detail.element;
+			nest.elements = nest.elements.flatMap((x) => (x.id === id ? (change(x) ?? []) : [x]));
+		};
+		const set = (e: Event) =>
+			update(e, (x) => {
+				const { label, hidden, options } = (e as CustomEvent<{ label?: string; hidden?: boolean; options?: Record<string, unknown> }>).detail;
+				const opts = { ...x.options, ...options };
+				const name = label === undefined ? x.name : label.trim() || x.name;
+				return { ...x, name, label: label ?? x.label, hidden: hidden ?? x.hidden, options: opts, spec: x.spec && { ...x.spec, props: { ...x.spec.props, label: name, options: opts } } };
+			});
+		return html`<hex-nest
+			data-hex-aspect="nuit"
+			editing
+			.page=${{ id: 'rdc', title: 'Rez-de-chaussée' }}
+			.pages=${[
+				{ id: 'rdc', title: 'Rez-de-chaussée' },
+				{ id: 'etage', title: 'Étage' },
+				{ id: 'jardin', title: 'Jardin' }
+			]}
+			.elements=${items}
+			.session=${session}
+			@eria-place=${move}
+			@eria-element-set=${set}
+			@eria-element-remove=${(e: Event) => update(e, () => null)}
+		></hex-nest>`;
 	}
 };

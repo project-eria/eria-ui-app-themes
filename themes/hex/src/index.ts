@@ -16,6 +16,7 @@ import { HexNav } from './nav';
 import { HexNavGroup } from './nav-group';
 import { HexNest } from './nest';
 import { HexAdd } from './add';
+import { HexSettings } from './settings';
 import { HexRoom } from './room';
 import { HexSwitch } from './switch';
 
@@ -33,6 +34,7 @@ const elements = {
 	'hex-row': HexRow,
 	'hex-nest': HexNest,
 	'hex-add': HexAdd,
+	'hex-settings': HexSettings,
 	'hex-room': HexRoom,
 	'hex-clock': HexClock,
 	'hex-reading': HexReading,
