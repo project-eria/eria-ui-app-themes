@@ -77,3 +77,17 @@ Entrance (850 ms, staggered 60 ms), state transition (0.3 s), one 3.8 s glow bre
 - [x] **Motion:** the decorative rings turn continuously (90 s and 46 s per turn, Cédric 2026-10-19); the pause of SC 2.2.2 is the terminal's display option « Sans mouvement continu » (measured in Chromium 2026-10-20: rings `paused` with it, no animation with « Aucune » or the system's reduce setting).
 - [ ] **In the app:** keyboard, screen reader and reduced motion inside the Tauri window — Cédric.
 
+
+## « Ajouter » panel (lot 23, 2026-11-18)
+- [x] **Axe-Core:** axe-core 4.10.2 (`wcag2a/aa`, `wcag21aa`, `wcag22aa`) on the story « Hex/Pages/Ajouter – Panneau », « Salon » unfolded: **0 violations**.
+- [x] **Flow (scripted in Storybook, « Dans le nid »):** a free cell opens the panel, focus on its heading; searching « eteindre » preselects « Allumer / éteindre »; « Ajouter » fires `eria-add {cell, device, function}` and closes the panel.
+- [x] **Contrast** (WCAG formula, against the panel's lightest point #14263d):
+  | Pair | Foreground | Background | Ratio | Floor | Result |
+  | :--- | :--- | :--- | ---: | ---: | :--- |
+  | Text | #e8eef2 | #14263d | 13.06:1 | 4.5:1 | ✅ |
+  | Secondary text | #a8b3bb | #14263d | 7.15:1 | 4.5:1 | ✅ |
+  | « Sur la page » | #3fd9d0 | #14263d | 8.77:1 | 4.5:1 | ✅ |
+  | Card outline | #7d8bab | #14263d | 4.48:1 | 3:1 | ✅ |
+  | Focus ring | #7fb0ff | #14263d | 6.95:1 | 3:1 | ✅ |
+  | « Ajouter » text on its button | #11171c | #3fd9d0 | 10.36:1 | 4.5:1 | ✅ |
+- [ ] **Not checked:** the panel in the Tauri window on eria-dummy (the pretend house loads no theme).

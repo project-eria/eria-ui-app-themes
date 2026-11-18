@@ -71,7 +71,20 @@ const texts = {
 		sourceSystem: 'Système',
 		sevWarning: 'Attention',
 		sevAlert: 'Alerte',
-		newNotice: 'Nouvelle notification : {title}'
+		newNotice: 'Nouvelle notification : {title}',
+		addTitle: 'Ajouter dans la case libre',
+		addWhere: 'Page « {page} » · anneau {n}',
+		addSearch: 'Rechercher un appareil ou une fonction',
+		families: 'Familles',
+		allFamilies: 'Toutes',
+		devices: 'Appareils',
+		onPage: 'Sur la page',
+		functionsOf: 'Fonctions de « {name} »',
+		addNamed: 'Ajouter « {name} »',
+		addCount: '{n} appareils',
+		addHidden: '{n} masqués : le thème Hex ne sait pas les afficher.',
+		addNone: 'Aucun appareil trouvé.',
+		clearSearch: 'Effacer la recherche'
 	},
 	en: {
 		on: 'On',
@@ -141,7 +154,20 @@ const texts = {
 		sourceSystem: 'System',
 		sevWarning: 'Warning',
 		sevAlert: 'Alert',
-		newNotice: 'New notification: {title}'
+		newNotice: 'New notification: {title}',
+		addTitle: 'Add to the free cell',
+		addWhere: 'Page “{page}” · ring {n}',
+		addSearch: 'Search a device or a function',
+		families: 'Families',
+		allFamilies: 'All',
+		devices: 'Devices',
+		onPage: 'On the page',
+		functionsOf: 'Functions of “{name}”',
+		addNamed: 'Add “{name}”',
+		addCount: '{n} devices',
+		addHidden: '{n} hidden: the Hex theme can’t show them.',
+		addNone: 'No device found.',
+		clearSearch: 'Clear the search'
 	}
 };
 

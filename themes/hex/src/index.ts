@@ -15,6 +15,7 @@ import { HexIcon } from './icon';
 import { HexNav } from './nav';
 import { HexNavGroup } from './nav-group';
 import { HexNest } from './nest';
+import { HexAdd } from './add';
 import { HexRoom } from './room';
 import { HexSwitch } from './switch';
 
@@ -31,6 +32,7 @@ const elements = {
 	'hex-fan': HexFan,
 	'hex-row': HexRow,
 	'hex-nest': HexNest,
+	'hex-add': HexAdd,
 	'hex-room': HexRoom,
 	'hex-clock': HexClock,
 	'hex-reading': HexReading,

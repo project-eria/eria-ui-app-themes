@@ -1,4 +1,4 @@
-import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues, widget, type ThemeElement, type Notice } from '/_sdk/eria-widgets.js';
+import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues, widget, type Addable, type ThemeElement, type Notice } from '/_sdk/eria-widgets.js';
 import { hexFrame, hexStyles } from './base';
 import { backdropStyles } from './backdrop';
 import { HEX_CLIP, HEX_RATIO, axialToPixel, place, ringOf, ringsOf, spiral, type Cell } from './geometry';
@@ -6,6 +6,7 @@ import { t } from './i18n';
 import './account';
 import './logo';
 import './notices';
+import type { HexAdd } from './add';
 
 const GAP = 0.06; // gap between cells, in cell widths
 const MAX_RINGS = 4;
@@ -20,8 +21,9 @@ const MAX_RINGS = 4;
  * each element becomes a "Move" button and the free cells appear dashed;
  * choosing an element then a cell fires `eria-place {element, cell}` (two of
  * them for a swap), which the app saves in the element's options; a free cell
- * chosen with no element fires `eria-add {cell}`: the app offers its "Add"
- * palette and puts the new element there.
+ * chosen with no element opens Hex's own « Ajouter » panel (`hex-add`, fed
+ * by the app's `addable`), which fires `eria-add {cell, device, function}`;
+ * without `addable`, `eria-add {cell}` lets the app open its own window.
  */
 export class HexNest extends LitElement {
 	static properties = {
@@ -34,6 +36,7 @@ export class HexNest extends LitElement {
 		pages: { attribute: false },
 		editing: { type: Boolean, reflect: true },
 		notices: { attribute: false },
+		addable: { attribute: false },
 		size: { state: true },
 		selected: { state: true },
 		status: { state: true }
@@ -207,12 +210,16 @@ export class HexNest extends LitElement {
 	declare editing: boolean;
 	/** Notifications for the person on the terminal (THEMES.md), newest first. */
 	declare notices: Notice[];
+	/** What can be added (edit mode), for the « Ajouter » panel. */
+	declare addable: Addable | undefined;
 	declare size: number;
 	declare selected: string | null;
 	declare status: string;
 
 	#observer = new ResizeObserver(() => this.#fit());
 	#refocus: string | null = null;
+	/** The cell an element was just added to: its "Move" button gets the focus once it is there. */
+	#added: string | null = null;
 	#placed = new Map<string, Cell>();
 	/** Widgets kept across renders: a new element would replay its entrance and follow its Thing again. */
 	#widgets = new Map<string, HTMLElement>();
@@ -264,6 +271,13 @@ export class HexNest extends LitElement {
 	}
 
 	protected updated() {
+		if (this.#added) {
+			const id = [...this.#placed].find(([, c]) => String(c) === this.#added)?.[0];
+			if (id) {
+				this.#added = null;
+				this.#refocus = id;
+			}
+		}
 		if (!this.#refocus) return;
 		this.renderRoot.querySelector<HTMLElement>(`[data-id="${CSS.escape(this.#refocus)}"] .pick`)?.focus();
 		this.#refocus = null;
@@ -309,9 +323,10 @@ export class HexNest extends LitElement {
 	}
 
 	#drop(cell: Cell) {
-		// Nothing chosen: the app opens its "Add" palette for this cell.
+		// Nothing chosen: add an element in this cell (Hex's panel, else the app's window).
 		if (!this.selected) {
-			this.dispatchEvent(new CustomEvent('eria-add', { detail: { cell }, bubbles: true, composed: true }));
+			if (this.addable) void this.renderRoot.querySelector<HexAdd>('hex-add')?.show(cell);
+			else this.dispatchEvent(new CustomEvent('eria-add', { detail: { cell }, bubbles: true, composed: true }));
 			return;
 		}
 		const id = this.selected;
@@ -401,6 +416,13 @@ export class HexNest extends LitElement {
 			</div>
 			${this.notices.length && !this.editing
 				? html`<div class="notices"><hex-notices .notices=${this.notices}></hex-notices></div>`
+				: nothing}
+			${this.editing && this.addable
+				? html`<hex-add
+						.addable=${this.addable}
+						.pageTitle=${this.page?.title ?? ''}
+						@eria-add=${(e: CustomEvent<{ cell: Cell }>) => (this.#added = String(e.detail.cell))}
+					></hex-add>`
 				: nothing}
 			<p class="vh" role="status">${this.status}</p>`;
 	}
