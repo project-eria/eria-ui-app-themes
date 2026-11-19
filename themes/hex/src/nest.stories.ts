@@ -28,6 +28,17 @@ const elements = (): ThemeElement[] => [
 	el('volets', 'Volets', 'hex-shutter', { thing: mockThing('urn:d', { open: false }, {}) }, { cell: [-1, 0] }),
 	el('alarme', 'Alarme', 'hex-switch', { thing: mockThing('urn:e', { on: true }, { toggle }) }, { category: 'secu', icon: 'alarm' }),
 	{ ...el('etage', 'Étage', 'hex-nav', {}, { page: 'etage' }), type: 'app' },
+	el('contextes', 'Contextes', 'hex-choice', {
+		property: 'chosen',
+		multiple: true,
+		can: { read: ['chosen', 'actives'] },
+		thing: mockThing('urn:contexts', { chosen: ['guests'], actives: ['guests', 'away'] }),
+		choices: [
+			{ value: 'away', label: 'Absents', icon: 'plane' },
+			{ value: 'guests', label: 'Invités' },
+			{ value: 'party', label: 'Soirée' }
+		]
+	}, { category: 'mood', icon: 'mood' }),
 	{ id: 'disparu', type: 'service', name: 'Lampe disparue', status: 'missing', options: {}, reason: 'missing' }
 ];
 

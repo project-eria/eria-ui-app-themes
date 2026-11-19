@@ -65,3 +65,27 @@ export const LectureSeule: StoryObj = {
 			.choices=${modes}
 		></hex-choice>`
 };
+
+const contexts = [
+	{ value: 'away', label: 'Absents', icon: 'plane' },
+	{ value: 'guests', label: 'Invités', icon: 'users' },
+	{ value: 'holidays', label: 'Vacances', icon: 'tree-palm' },
+	{ value: 'party', label: 'Soirée', icon: 'party-popper' }
+];
+
+/** The contexts (manager-contexts): with the right to read `actives`, the
+ * hexagon names the choices active now, those set by an automation included. */
+export const Contextes: StoryObj = {
+	render: () =>
+		html`<hex-choice
+			label="Contextes"
+			icon="mood"
+			category="mood"
+			property="chosen"
+			online
+			multiple
+			.can=${{ read: ['chosen', 'actives'] }}
+			.thing=${mockThing('urn:contexts', { chosen: ['guests'], actives: ['guests', 'away', 'weekend'] })}
+			.choices=${contexts}
+		></hex-choice>`
+};

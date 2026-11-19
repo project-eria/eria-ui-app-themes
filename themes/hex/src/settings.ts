@@ -2,7 +2,10 @@ import { LitElement, css, html, nothing, svg, widget, type ThemeElement } from '
 import { HEX_POINTS, HEX_VIEWBOX } from './geometry';
 import { t, type TextKey } from './i18n';
 import { panelStyles } from './panel';
-import './icon';
+import { lucideNames } from './icon';
+
+/** Lucide icons shown at once: the search narrows them. */
+const ICON_RESULTS = 60;
 
 type Tab = 'look' | 'show' | 'room' | 'content';
 
@@ -54,7 +57,9 @@ export class HexSettings extends LitElement {
 		page: { attribute: false },
 		tab: { state: true },
 		name: { state: true },
-		confirm: { state: true }
+		confirm: { state: true },
+		iconQuery: { state: true },
+		choiceIconFor: { state: true }
 	};
 
 	static styles = [
@@ -308,6 +313,10 @@ export class HexSettings extends LitElement {
 	/** The name being typed (sent at each keystroke, kept here so the field never lags). */
 	declare name: string;
 	declare confirm: boolean;
+	/** The Lucide icon search. */
+	declare iconQuery: string;
+	/** The choice value whose icon is being picked (its JSON), in the Contenu tab. */
+	declare choiceIconFor: string | null;
 
 	/** The preview's widget, kept while the panel is open: a new one would follow its Thing anew. */
 	#preview: HTMLElement | undefined;
@@ -319,6 +328,8 @@ export class HexSettings extends LitElement {
 		this.tab = 'look';
 		this.name = '';
 		this.confirm = false;
+		this.iconQuery = '';
+		this.choiceIconFor = null;
 	}
 
 	/** Opens the panel for the current `element`. */
@@ -326,6 +337,8 @@ export class HexSettings extends LitElement {
 		this.tab = 'look';
 		this.name = this.element?.label ?? '';
 		this.confirm = false;
+		this.iconQuery = '';
+		this.choiceIconFor = null;
 		this.#preview = undefined;
 		await this.updateComplete;
 		this.renderRoot.querySelector('dialog')!.showModal();
@@ -425,19 +438,37 @@ export class HexSettings extends LitElement {
 			</fieldset>
 			<fieldset>
 				<legend>${t('sIcon')}</legend>
-				<div class="row">
-					${ICONS.map(
-						([id, key]) => html`<button
-							class="pick"
-							aria-pressed=${icon === id ? 'true' : 'false'}
-							title=${t(key)}
-							@click=${() => this.#set({ options: { icon: id } })}
-						>
-							${id ? html`<hex-icon name=${id}></hex-icon><span class="vh">${t(key)}</span>` : html`<span>Auto</span><span class="vh">${t(key)}</span>`}
-						</button>`
-					)}
-				</div>
+				${this.#iconPicker(icon, (id) => this.#set({ options: { icon: id } }))}
 			</fieldset>`;
+	}
+
+	#iconButton(current: string, id: string, label: string, pick: (icon: string) => void) {
+		return html`<button class="pick" aria-pressed=${current === id ? 'true' : 'false'} title=${label} @click=${() => pick(id)}>
+			${id ? html`<hex-icon name=${id}></hex-icon>` : html`<span aria-hidden="true">Auto</span>`}<span class="vh">${label}</span>
+		</button>`;
+	}
+
+	/** The theme's icons, then Lucide's catalogue searched by its English names (the chosen one first). */
+	#iconPicker(current: string, pick: (icon: string) => void) {
+		const q = this.iconQuery.trim().toLowerCase();
+		const found = q ? lucideNames.filter((n) => n.includes(q)) : [];
+		const shown = found.slice(0, ICON_RESULTS);
+		const chosen = lucideNames.includes(current) && !shown.includes(current) ? [current] : [];
+		return html`<div class="row">${ICONS.map(([id, key]) => this.#iconButton(current, id, t(key), pick))}</div>
+			<label class="label" for="s-icon-search">${t('sIconSearch')}</label>
+			<input
+				id="s-icon-search"
+				class="text"
+				type="search"
+				autocomplete="off"
+				.value=${this.iconQuery}
+				aria-describedby="s-icon-count"
+				@input=${(ev: Event) => (this.iconQuery = (ev.target as HTMLInputElement).value)}
+			/>
+			<p id="s-icon-count" class="muted" role="status">
+				${q ? t(found.length > ICON_RESULTS ? 'sIconMany' : 'sIconFound', { n: found.length, max: ICON_RESULTS }) : t('sIconHint')}
+			</p>
+			${chosen.length || shown.length ? html`<div class="row">${[...chosen, ...shown].map((n) => this.#iconButton(current, n, n, pick))}</div>` : nothing}`;
 	}
 
 	#show(e: ThemeElement) {
@@ -513,8 +544,24 @@ export class HexSettings extends LitElement {
 
 	#content() {
 		if (this.#isGroup) return this.#group();
-		// Values of a choice: the app's window edits them (labels, order, hidden values).
+		// Values of a choice: an icon each here; their names, order and hidden ones in the app's window.
+		const choices = (this.element?.spec?.props.choices ?? []) as { value: unknown; label: string; icon?: string }[];
 		return html`<section>
+			<h3>${t('sChoiceIcons')}</h3>
+			<ul class="pages">
+				${choices.map((c) => {
+					const key = JSON.stringify(c.value);
+					const open = this.choiceIconFor === key;
+					return html`<li style="flex-wrap:wrap">
+						<span class="pick" aria-hidden="true">${c.icon ? html`<hex-icon name=${c.icon}></hex-icon>` : '—'}</span>
+						<span style="flex:1">${c.label}</span>
+						<button class="btn" aria-expanded=${open ? 'true' : 'false'} @click=${() => this.#openChoiceIcon(open ? null : key)}>
+							${t('sChoiceIcon')}<span class="vh"> ${c.label}</span>
+						</button>
+						${open ? html`<div style="flex-basis:100%">${this.#iconPicker(c.icon ?? '', (icon) => this.#setChoiceIcon(choices, c.value, icon))}</div>` : nothing}
+					</li>`;
+				})}
+			</ul>
 			<p class="muted">${t('sChoice')}</p>
 			<button
 				class="btn"
@@ -527,6 +574,20 @@ export class HexSettings extends LitElement {
 				${t('sChoiceEdit')}
 			</button>
 		</section>`;
+	}
+
+	#openChoiceIcon(key: string | null) {
+		this.choiceIconFor = key;
+		this.iconQuery = '';
+	}
+
+	/** Sets a value's icon in the element's choice edits, keeping their names, hidden ones and order. */
+	#setChoiceIcon(shown: { value: unknown }[], value: unknown, icon: string) {
+		const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+		const current = (Array.isArray(this.#option('choices')) ? this.#option('choices') : []) as { value: unknown; icon?: string }[];
+		// Values without an edit yet follow the edited ones: add them all, in the order shown.
+		const edits = [...current, ...shown.filter((c) => !current.some((e) => same(e.value, c.value))).map((c) => ({ value: c.value }))];
+		this.#set({ options: { choices: edits.map((e) => (same(e.value, value) ? { ...e, icon: icon || undefined } : e)) } });
 	}
 
 	protected render() {
