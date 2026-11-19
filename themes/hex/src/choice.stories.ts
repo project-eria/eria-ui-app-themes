@@ -67,9 +67,9 @@ export const LectureSeule: StoryObj = {
 };
 
 const contexts = [
-	{ value: 'away', label: 'Absents', icon: 'plane' },
-	{ value: 'guests', label: 'Invités', icon: 'users' },
-	{ value: 'holidays', label: 'Vacances', icon: 'tree-palm' },
+	{ value: 'away', label: 'Absents', icon: 'airplane' },
+	{ value: 'guests', label: 'Invités', icon: 'account-group' },
+	{ value: 'holidays', label: 'Vacances', icon: 'palm-tree' },
 	{ value: 'party', label: 'Soirée', icon: 'party-popper' }
 ];
 

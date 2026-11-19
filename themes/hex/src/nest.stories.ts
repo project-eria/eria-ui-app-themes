@@ -34,7 +34,7 @@ const elements = (): ThemeElement[] => [
 		can: { read: ['chosen', 'actives'] },
 		thing: mockThing('urn:contexts', { chosen: ['guests'], actives: ['guests', 'away'] }),
 		choices: [
-			{ value: 'away', label: 'Absents', icon: 'plane' },
+			{ value: 'away', label: 'Absents', icon: 'airplane' },
 			{ value: 'guests', label: 'Invités' },
 			{ value: 'party', label: 'Soirée' }
 		]

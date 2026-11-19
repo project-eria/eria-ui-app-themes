@@ -1,5 +1,5 @@
-import { LitElement, css, html, nothing } from '/_sdk/eria-widgets.js';
-import { createElement, icons as lucideIcons } from 'lucide';
+import { LitElement, css, html, nothing, svg } from '/_sdk/eria-widgets.js';
+import * as mdi from '@mdi/js';
 
 // One SVG file per icon (../icons/<name>.svg). The build inlines them in the
 // theme's module, so the theme is one file served by eria-ui-server.
@@ -9,22 +9,43 @@ const icons = new Map(Object.entries(files).map(([path, url]) => [path.slice(pat
 /** Names of the icons drawn for the theme. */
 export const iconNames = [...icons.keys()].sort();
 
-/** « AArrowDown » → « a-arrow-down », « Columns2 » → « columns-2 »: the names of lucide.dev. */
-const kebab = (pascal: string) =>
-	pascal
+/** « mdiCeilingLight » → « ceiling-light », « mdiNumeric1Box » → « numeric-1-box »: the names of pictogrammers.com. */
+const kebab = (camel: string) =>
+	camel
 		.replace(/([a-z0-9])([A-Z])/g, '$1-$2')
 		.replace(/([A-Z])([A-Z][a-z])/g, '$1-$2')
 		.replace(/([a-zA-Z])([0-9])/g, '$1-$2')
 		.toLowerCase();
 
-/** The whole Lucide catalogue (https://lucide.dev/icons), by its English names. */
-const lucide = new Map(Object.entries(lucideIcons).map(([name, node]) => [kebab(name), node]));
-export const lucideNames = [...lucide.keys()].sort();
+/** The whole Material Design Icons catalogue (https://pictogrammers.com/library/mdi/),
+ * made for home automation (Home Assistant's `mdi:` icons), by its English names. */
+const catalog = new Map(
+	Object.entries(mdi)
+		.filter(([name]) => name.startsWith('mdi'))
+		.map(([name, path]) => [kebab(name.slice(3)), path as string])
+);
+export const catalogNames = [...catalog.keys()].sort();
+
+/** The theme's own icon names (elements' `icon` option, the devices' defaults),
+ * drawn with their Material Design equivalent. */
+const aliases: Record<string, string> = {
+	light: 'lightbulb',
+	heat: 'thermometer',
+	air: 'fan',
+	shutter: 'window-shutter',
+	door: 'door',
+	lock: 'lock',
+	alarm: 'shield-home',
+	energy: 'lightning-bolt',
+	mood: 'weather-night',
+	home: 'home',
+	arrow: 'arrow-right'
+};
 
 /**
  * Decorative icon in the current color, so it follows every aspect: one of
- * the theme's own drawings (painted through a CSS mask), else a Lucide icon of
- * that name. Always hidden from assistive technologies: the control next to
+ * the theme's own drawings (painted through a CSS mask), else a Material
+ * Design icon of that name. Always hidden from assistive technologies: the control next to
  * it carries the name.
  */
 export class HexIcon extends LitElement {
@@ -70,7 +91,7 @@ export class HexIcon extends LitElement {
 	}
 
 	protected render() {
-		const node = icons.has(this.name) ? undefined : lucide.get(this.name);
-		return node ? html`${createElement(node, { 'stroke-width': 1.75 })}` : nothing;
+		const path = icons.has(this.name) ? undefined : catalog.get(aliases[this.name] ?? this.name);
+		return path ? html`<svg viewBox="0 0 24 24">${svg`<path fill="currentColor" d=${path} />`}</svg>` : nothing;
 	}
 }

@@ -2,9 +2,9 @@ import { LitElement, css, html, nothing, svg, widget, type ThemeElement } from '
 import { HEX_POINTS, HEX_VIEWBOX } from './geometry';
 import { t, type TextKey } from './i18n';
 import { panelStyles } from './panel';
-import { lucideNames } from './icon';
+import { catalogNames } from './icon';
 
-/** Lucide icons shown at once: the search narrows them. */
+/** Catalogue icons shown at once: the search narrows them. */
 const ICON_RESULTS = 60;
 
 type Tab = 'look' | 'show' | 'room' | 'content';
@@ -313,7 +313,7 @@ export class HexSettings extends LitElement {
 	/** The name being typed (sent at each keystroke, kept here so the field never lags). */
 	declare name: string;
 	declare confirm: boolean;
-	/** The Lucide icon search. */
+	/** The icon search (Material Design). */
 	declare iconQuery: string;
 	/** The choice value whose icon is being picked (its JSON), in the Contenu tab. */
 	declare choiceIconFor: string | null;
@@ -448,12 +448,12 @@ export class HexSettings extends LitElement {
 		</button>`;
 	}
 
-	/** The theme's icons, then Lucide's catalogue searched by its English names (the chosen one first). */
+	/** The theme's icons, then the Material Design catalogue searched by its English names (the chosen one first). */
 	#iconPicker(current: string, pick: (icon: string) => void) {
 		const q = this.iconQuery.trim().toLowerCase();
-		const found = q ? lucideNames.filter((n) => n.includes(q)) : [];
+		const found = q ? catalogNames.filter((n) => n.includes(q)) : [];
 		const shown = found.slice(0, ICON_RESULTS);
-		const chosen = lucideNames.includes(current) && !shown.includes(current) ? [current] : [];
+		const chosen = catalogNames.includes(current) && !shown.includes(current) ? [current] : [];
 		return html`<div class="row">${ICONS.map(([id, key]) => this.#iconButton(current, id, t(key), pick))}</div>
 			<label class="label" for="s-icon-search">${t('sIconSearch')}</label>
 			<input
