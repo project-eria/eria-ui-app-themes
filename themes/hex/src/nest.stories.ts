@@ -21,6 +21,23 @@ const el = (id: string, name: string, tag: string, props: Record<string, unknown
 	spec: { tag, props: { label: name, online: true, ...props, options: { category: '', icon: '', ...options } } }
 });
 
+/** The contexts' values after the element's edits, as the app gives them (`choices`, `choiceRows`). */
+const contextValues = (edits: { value: string; label?: string; hidden?: boolean; icon?: string }[]) => {
+	const all = [
+		{ value: 'away', label: 'Absents' },
+		{ value: 'guests', label: 'Invités' },
+		{ value: 'party', label: 'Soirée' }
+	];
+	const rows = [...edits, ...all.filter((c) => !edits.some((e) => e.value === c.value)).map((c) => ({ value: c.value }))].map((e) => ({
+		value: e.value,
+		label: all.find((c) => c.value === e.value)!.label,
+		name: 'label' in e ? (e.label ?? '') : '',
+		hidden: 'hidden' in e ? !!e.hidden : false,
+		icon: 'icon' in e ? (e.icon ?? '') : ''
+	}));
+	return { choiceRows: rows, choices: rows.filter((r) => !r.hidden).map((r) => ({ value: r.value, label: r.name || r.label, ...(r.icon ? { icon: r.icon } : {}) })) };
+};
+
 const elements = (): ThemeElement[] => [
 	el('salon', 'Salon', 'hex-light', { thing: mockThing('urn:a', { on: true }, { toggle }) }, { cell: [1, 0] }),
 	el('cuisine', 'Cuisine', 'hex-light', { thing: mockThing('urn:b', { on: false }, { toggle }) }, { cell: [1, -1] }),
@@ -33,11 +50,7 @@ const elements = (): ThemeElement[] => [
 		multiple: true,
 		can: { read: ['chosen', 'actives'] },
 		thing: mockThing('urn:contexts', { chosen: ['guests'], actives: ['guests', 'away'] }),
-		choices: [
-			{ value: 'away', label: 'Absents', icon: 'airplane' },
-			{ value: 'guests', label: 'Invités' },
-			{ value: 'party', label: 'Soirée' }
-		]
+		...contextValues([])
 	}, { category: 'mood', icon: 'mood' }),
 	{ id: 'disparu', type: 'service', name: 'Lampe disparue', status: 'missing', options: {}, reason: 'missing' }
 ];
@@ -73,7 +86,8 @@ export const Modification: StoryObj = {
 				const { label, hidden, options } = (e as CustomEvent<{ label?: string; hidden?: boolean; options?: Record<string, unknown> }>).detail;
 				const opts = { ...x.options, ...options };
 				const name = label === undefined ? x.name : label.trim() || x.name;
-				return { ...x, name, label: label ?? x.label, hidden: hidden ?? x.hidden, options: opts, spec: x.spec && { ...x.spec, props: { ...x.spec.props, label: name, options: opts } } };
+				const values = Array.isArray(options?.choices) ? contextValues(options.choices as Parameters<typeof contextValues>[0]) : {};
+				return { ...x, name, label: label ?? x.label, hidden: hidden ?? x.hidden, options: opts, spec: x.spec && { ...x.spec, props: { ...x.spec.props, label: name, options: opts, ...values } } };
 			});
 		return html`<hex-nest
 			data-hex-aspect="nuit"

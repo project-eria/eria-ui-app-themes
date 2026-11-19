@@ -1,6 +1,9 @@
 import { LitElement, css, html, nothing, svg, widget, type ThemeElement } from '/_sdk/eria-widgets.js';
 import { HEX_POINTS, HEX_VIEWBOX } from './geometry';
 import { t, type TextKey } from './i18n';
+
+/** A choice's value with its edits, as the app gives them (THEMES.md `choiceRows`). */
+type ChoiceRow = { value: unknown; label: string; name: string; hidden: boolean; icon: string };
 import { panelStyles } from './panel';
 import { catalogNames } from './icon';
 
@@ -241,6 +244,29 @@ export class HexSettings extends LitElement {
 			}
 			.pages .check {
 				flex: 1;
+			}
+.values {
+				display: flex;
+				flex-direction: column;
+				gap: 0.75rem;
+				margin: 0;
+				padding: 0;
+				list-style: none;
+			}
+			.values li {
+				display: flex;
+				flex-direction: column;
+				gap: 0.625rem;
+			}
+			.value {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.5rem;
+			}
+			.value .text {
+				flex: 1 1 10rem;
+				min-inline-size: 0;
 			}
 			.arrow {
 				inline-size: 2.75rem;
@@ -544,35 +570,59 @@ export class HexSettings extends LitElement {
 
 	#content() {
 		if (this.#isGroup) return this.#group();
-		// Values of a choice: an icon each here; their names, order and hidden ones in the app's window.
-		const choices = (this.element?.spec?.props.choices ?? []) as { value: unknown; label: string; icon?: string }[];
+		return this.#choiceValues();
+	}
+
+	/** A choice's values (contexts…): for each one its icon, name, shown or hidden, and order. */
+	#choiceValues() {
+		const rows = (this.element?.spec?.props.choiceRows ?? []) as ChoiceRow[];
+		const save = (next: ChoiceRow[]) =>
+			this.#set({
+				options: {
+					choices: next.map((r) => ({ value: r.value, ...(r.name.trim() ? { label: r.name.trim() } : {}), ...(r.hidden ? { hidden: true } : {}), ...(r.icon ? { icon: r.icon } : {}) }))
+				}
+			});
+		const change = (i: number, patch: Partial<ChoiceRow>) => save(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
+		const move = (i: number, by: number) => {
+			const j = i + by;
+			if (j < 0 || j >= rows.length) return;
+			const next = [...rows];
+			[next[i], next[j]] = [next[j], next[i]];
+			save(next);
+			this.#refocus = `${by < 0 ? 'cv-up' : 'cv-down'}-${j}`;
+		};
 		return html`<section>
-			<h3>${t('sChoiceIcons')}</h3>
-			<ul class="pages">
-				${choices.map((c) => {
-					const key = JSON.stringify(c.value);
+			<h3>${t('sChoiceValues')}</h3>
+			<span class="muted">${t('sChoiceValuesHint')}</span>
+			<ul class="values">
+				${rows.map((r, i) => {
+					const key = JSON.stringify(r.value);
 					const open = this.choiceIconFor === key;
-					return html`<li style="flex-wrap:wrap">
-						<span class="pick" aria-hidden="true">${c.icon ? html`<hex-icon name=${c.icon}></hex-icon>` : '—'}</span>
-						<span style="flex:1">${c.label}</span>
-						<button class="btn" aria-expanded=${open ? 'true' : 'false'} @click=${() => this.#openChoiceIcon(open ? null : key)}>
-							${t('sChoiceIcon')}<span class="vh"> ${c.label}</span>
-						</button>
-						${open ? html`<div style="flex-basis:100%">${this.#iconPicker(c.icon ?? '', (icon) => this.#setChoiceIcon(choices, c.value, icon))}</div>` : nothing}
+					const name = r.name || r.label;
+					return html`<li>
+						<div class="value">
+							<button class="pick" aria-expanded=${open ? 'true' : 'false'} @click=${() => this.#openChoiceIcon(open ? null : key)}>
+								${r.icon ? html`<hex-icon name=${r.icon}></hex-icon>` : html`<span aria-hidden="true">+</span>`}<span class="vh">${t('sChoiceIcon')} ${name}</span>
+							</button>
+							<input
+								class="text"
+								aria-label=${t('sChoiceName', { name: r.label })}
+								placeholder=${r.label}
+								autocomplete="off"
+								.value=${r.name}
+								@change=${(ev: Event) => change(i, { name: (ev.target as HTMLInputElement).value })}
+							/>
+							<label class="check">
+								<input type="checkbox" .checked=${r.hidden} @change=${(ev: Event) => change(i, { hidden: (ev.target as HTMLInputElement).checked })} />
+								${t('sChoiceHide')}<span class="vh"> ${name}</span>
+							</label>
+							<button id="cv-up-${i}" class="arrow" aria-label=${t('sUp', { name })} aria-disabled=${i === 0 ? 'true' : 'false'} @click=${() => move(i, -1)}>↑</button>
+							<button id="cv-down-${i}" class="arrow" aria-label=${t('sDown', { name })} aria-disabled=${i === rows.length - 1 ? 'true' : 'false'} @click=${() => move(i, 1)}>↓</button>
+						</div>
+						${open ? this.#iconPicker(r.icon, (icon) => change(i, { icon })) : nothing}
 					</li>`;
 				})}
 			</ul>
-			<p class="muted">${t('sChoice')}</p>
-			<button
-				class="btn"
-				style="align-self:flex-start"
-				@click=${() => {
-					this.dispatchEvent(new CustomEvent('eria-settings', { detail: { element: this.element!.id }, bubbles: true, composed: true }));
-					this.#close();
-				}}
-			>
-				${t('sChoiceEdit')}
-			</button>
 		</section>`;
 	}
 
@@ -581,14 +631,6 @@ export class HexSettings extends LitElement {
 		this.iconQuery = '';
 	}
 
-	/** Sets a value's icon in the element's choice edits, keeping their names, hidden ones and order. */
-	#setChoiceIcon(shown: { value: unknown }[], value: unknown, icon: string) {
-		const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-		const current = (Array.isArray(this.#option('choices')) ? this.#option('choices') : []) as { value: unknown; icon?: string }[];
-		// Values without an edit yet follow the edited ones: add them all, in the order shown.
-		const edits = [...current, ...shown.filter((c) => !current.some((e) => same(e.value, c.value))).map((c) => ({ value: c.value }))];
-		this.#set({ options: { choices: edits.map((e) => (same(e.value, value) ? { ...e, icon: icon || undefined } : e)) } });
-	}
 
 	protected render() {
 		const e = this.element;
