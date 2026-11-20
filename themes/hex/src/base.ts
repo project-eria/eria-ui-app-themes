@@ -137,31 +137,47 @@ export const hexStyles = css`
 	:host([failed]) [part~='cell'] .state {
 		color: var(--eria-danger, Mark);
 	}
+	/*
+	 * Signs in a notch of the outline (board « Badges Hex », A): the outline
+	 * breaks in the middle of a top flank and the sign sits in the break, so
+	 * nothing reaches the next cell. Padlock top left (read only), « ! » top
+	 * right (failed). The outline (HEX_POINTS) starts at the top vertex,
+	 * clockwise; its stroke doesn't scale, so the dashes are in the cell's
+	 * width (1 viewBox unit = 1cqi): flanks 56.36, sides 56.7, perimeter
+	 * 338.84; the break is a flank's middle 40 % (22.54).
+	 */
+	.ro > .frame polygon {
+		stroke-dasharray: 299.39cqi 22.54cqi 16.91cqi;
+	}
+	:host([failed]) [part~='cell'] > .frame polygon {
+		stroke-dasharray: 16.91cqi 22.54cqi 299.39cqi;
+	}
+	:host([failed]) .ro > .frame polygon {
+		stroke-dasharray: 16.91cqi 22.54cqi 259.94cqi 22.54cqi 16.91cqi;
+	}
 	.badge {
 		position: absolute;
-		inset-block-start: 3%;
-		inset-inline-start: 68%;
-		inline-size: 20%;
-		aspect-ratio: 100 / 115.47;
+		inset-block-start: 13.25%;
+		inset-inline-start: 74.4%;
+		translate: -50% -50%;
+		inline-size: 15%;
+		aspect-ratio: 1;
 		display: grid;
 		place-items: center;
-		background: var(--eria-danger, Mark);
-		color: var(--eria-lit-ink, #11171c);
-		clip-path: ${unsafeCSS(HEX_CLIP)};
+		color: var(--eria-danger, Mark);
 		font-weight: 700;
-		font-size: 13cqi;
+		font-size: 15cqi;
 		line-height: 1;
 		pointer-events: none;
 	}
-	.lock {
-		position: absolute;
-		inset-block-start: 10%;
-		inset-inline-start: 50%;
-		translate: -50% 0;
-		font-size: clamp(0.6rem, 8cqi, 0.85rem);
-		color: var(--eria-muted, GrayText);
+	.badge.lock {
+		inset-inline-start: 25.6%;
+		color: var(--eria-hex-edge-ro, GrayText);
 	}
-
+	.badge.lock hex-icon {
+		inline-size: 100%;
+		block-size: 100%;
+	}
 
 	/* "Details" handle: a 44 px target astride the bottom vertex, above the hit area. */
 	.handle {
@@ -374,6 +390,7 @@ export class HexDevice extends EriaWidget {
 	protected renderCell(lit: boolean, control: TemplateResult): TemplateResult {
 		return html`<div class="cell breathe ${lit ? 'lit' : ''} ${this.viewonly ? 'ro' : ''}" part="cell">
 				${hexFrame()}${control}${this.details ? this.renderHandle() : nothing}
+				${this.viewonly ? html`<span class="badge lock" aria-hidden="true"><hex-icon name="lock"></hex-icon></span>` : nothing}
 				${this.failed ? html`<span class="badge" aria-hidden="true">!</span>` : nothing}
 			</div>
 			${this.details ? this.renderDetail() : nothing}`;
@@ -394,11 +411,10 @@ export class HexDevice extends EriaWidget {
 		return nothing;
 	}
 
-	/** Icon, name, visible state (hidden from AT: the control's role and value already say it), padlock. */
+	/** Icon, name, visible state (hidden from AT: the control's role and value already say it). */
 	protected renderFace(state: string): TemplateResult {
 		return html`<hex-icon class="glyph" name=${this.icon || nothing}></hex-icon>
 			<span class="label">${this.label}</span>
-			<span class="state" aria-hidden="true">${this.shownState(state)}</span>
-			${this.viewonly ? html`<hex-icon class="lock" name="lock"></hex-icon>` : nothing}`;
+			<span class="state" aria-hidden="true">${this.shownState(state)}</span>`;
 	}
 }
