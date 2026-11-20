@@ -1,10 +1,11 @@
 {
 	"id": "hex",
 	"name": "Hex",
-	"version": "0.5.3",
+	"version": "0.6.0",
 	"sdk": 2,
 	"entry": "index.js",
 	"login": "login.css",
+	"pagePanels": true,
 	"aspects": [{ "id": "nuit", "name": "Nuit", "css": "aspects/nuit.css", "scheme": "dark" }],
 	"pages": [
 		{ "tag": "hex-nest", "layout": "nid", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"] },

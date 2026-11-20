@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues, widget, type Addable, type ThemeElement, type Notice } from '/_sdk/eria-widgets.js';
+import type { PlanPage } from './pages';
 import { hexFrame, hexStyles } from './base';
 import { backdropStyles } from './backdrop';
 import { HEX_CLIP, HEX_RATIO, axialToPixel, place, ringOf, ringsOf, spiral, type Cell } from './geometry';
@@ -39,6 +40,7 @@ export class HexNest extends LitElement {
 		terminal: {},
 		session: { attribute: false },
 		pages: { attribute: false },
+		plan: { attribute: false },
 		editing: { type: Boolean, reflect: true },
 		notices: { attribute: false },
 		addable: { attribute: false },
@@ -242,6 +244,8 @@ export class HexNest extends LitElement {
 	declare terminal: string;
 	declare session: { signedIn: boolean; name: string; level: number } | undefined;
 	declare pages: { id: string; title: string }[];
+	/** Every page with its links, for the page panels (people who may manage pages only). */
+	declare plan: PlanPage[] | undefined;
 	declare editing: boolean;
 	/** Notifications for the person on the terminal (THEMES.md), newest first. */
 	declare notices: Notice[];
@@ -496,6 +500,7 @@ export class HexNest extends LitElement {
 					></hex-settings>`
 				: nothing}
 			<p class="vh" role="status">${this.status}</p>
-			<hex-toasts></hex-toasts>`;
+			<hex-toasts></hex-toasts>
+			<hex-pages .plan=${this.plan} .current=${this.page?.id ?? ''}></hex-pages>`;
 	}
 }

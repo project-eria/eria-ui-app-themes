@@ -1,4 +1,5 @@
 import { LitElement, css, getLocale, html, nothing, svg, unsafeCSS, widget, type Notice, type PropertyValues, type ThemeElement } from '/_sdk/eria-widgets.js';
+import type { PlanPage } from './pages';
 import { backdropStyles } from './backdrop';
 import { hexFrame, hexStyles } from './base';
 import { HEX_CLIP } from './geometry';
@@ -77,6 +78,7 @@ export class HexRoom extends LitElement {
 		terminal: {},
 		session: { attribute: false },
 		pages: { attribute: false },
+		plan: { attribute: false },
 		editing: { type: Boolean, reflect: true },
 		notices: { attribute: false },
 		selected: { state: true },
@@ -460,6 +462,8 @@ export class HexRoom extends LitElement {
 	declare terminal: string;
 	declare session: { signedIn: boolean; name: string; level: number } | undefined;
 	declare pages: { id: string; title: string }[];
+	/** Every page with its links, for the page panels (people who may manage pages only). */
+	declare plan: PlanPage[] | undefined;
 	declare editing: boolean;
 	declare notices: Notice[];
 	declare selected: string | null;
@@ -761,6 +765,7 @@ export class HexRoom extends LitElement {
 			</main>
 			<div class="foot">${this.notices.length && !this.editing ? html`<hex-notices .notices=${this.notices}></hex-notices>` : nothing}</div></div>
 			<p class="vh" role="status">${this.status}</p>
-			<hex-toasts></hex-toasts>`;
+			<hex-toasts></hex-toasts>
+			<hex-pages .plan=${this.plan} .current=${this.page?.id ?? ''}></hex-pages>`;
 	}
 }
