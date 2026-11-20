@@ -45,6 +45,11 @@ hex-nest,
 		linear-gradient(160deg, #27314a 0%, #171d2e 42%, #0b0f1a 100%);
 	--eria-hex-grid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='83.14'%3E%3Cpath d='M24 0L48 13.86V41.57L24 55.43L0 41.57V13.86ZM24 55.43V83.14' fill='none' stroke='%23a9bde8' stroke-opacity='.07'/%3E%3C/svg%3E");
 
+	/* Failed commands: frosted toast (hex-toasts), red halo on the widget. */
+	--eria-hex-toast: rgb(22 30 48 / 0.78);
+	--eria-hex-glass: blur(16px) saturate(1.2);
+	--eria-hex-fail-glow: drop-shadow(0 0 0.6rem color-mix(in oklab, var(--eria-danger) 55%, transparent));
+
 	/* Plays of every looping animation (each ≤ 5 s, SC 2.2.2). */
 	--eria-hex-loops: 1;
 }
@@ -66,4 +71,7 @@ hex-nest,
 	--eria-hex-glow-strong: none;
 	--eria-hex-core-glow: none;
 	--eria-hex-core-glow-strong: none;
+	--eria-hex-toast: #000000;
+	--eria-hex-glass: none;
+	--eria-hex-fail-glow: none;
 }

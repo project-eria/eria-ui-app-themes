@@ -1,7 +1,7 @@
 import { css, html, nothing, svg, unsafeCSS, type PropertyValues, type TemplateResult, motion } from '/_sdk/eria-widgets.js';
 import { EriaWidget } from '/_sdk/eria-widgets.js';
 import { HEX_CLIP, HEX_POINTS, HEX_VIEWBOX } from './geometry';
-import { m } from './i18n';
+import { m, t } from './i18n';
 import { detailStyles } from './detail';
 import './icon';
 
@@ -123,6 +123,35 @@ export const hexStyles = css`
 	.ro.lit .frame polygon {
 		fill: color-mix(in oklab, var(--cat) 12%, var(--eria-hex-surface-ro, Canvas));
 		stroke: var(--cat);
+	}
+
+	/* Failed command (until its message is closed): red outline with a red halo, a « ! » badge, the state says it. */
+	:host([failed]) :is([part~='cell'], .center .cell) > .frame {
+		filter: var(--eria-hex-fail-glow, none);
+	}
+	:host([failed]) :is([part~='cell'], .center .cell) > .frame polygon {
+		fill: color-mix(in oklab, var(--eria-danger, Mark) 8%, var(--eria-hex-surface, Canvas));
+		stroke: var(--eria-danger, Mark);
+		stroke-width: 3px;
+	}
+	:host([failed]) [part~='cell'] .state {
+		color: var(--eria-danger, Mark);
+	}
+	.badge {
+		position: absolute;
+		inset-block-start: 3%;
+		inset-inline-start: 68%;
+		inline-size: 20%;
+		aspect-ratio: 100 / 115.47;
+		display: grid;
+		place-items: center;
+		background: var(--eria-danger, Mark);
+		color: var(--eria-lit-ink, #11171c);
+		clip-path: ${unsafeCSS(HEX_CLIP)};
+		font-weight: 700;
+		font-size: 13cqi;
+		line-height: 1;
+		pointer-events: none;
 	}
 	.lock {
 		position: absolute;
@@ -263,7 +292,8 @@ export class HexDevice extends EriaWidget {
 		category: { reflect: true },
 		icon: {},
 		details: { type: Boolean },
-		options: { attribute: false }
+		options: { attribute: false },
+		failed: { reflect: true }
 	};
 
 	static styles = [hexStyles, detailStyles];
@@ -275,6 +305,9 @@ export class HexDevice extends EriaWidget {
 	declare details: boolean;
 	/** Element options given by the app (theme.json): a chosen category or icon wins over the device's. */
 	declare options: { category?: string; icon?: string } | undefined;
+	/** Last command failed: « refused » (the Thing said no to this profile) or « failed »;
+	 * set on `eria-error`, cleared by hex-toasts when its message is closed. */
+	declare failed: 'refused' | 'failed' | undefined;
 
 	constructor() {
 		super();
@@ -282,8 +315,16 @@ export class HexDevice extends EriaWidget {
 		this.icon = '';
 		this.details = false;
 		this.variant = 'tile';
-		// A refused or failed command shakes the cell (the message itself is shown by the page).
-		this.addEventListener('eria-error', () => this.deny());
+		// A refused or failed command shakes and marks the cell (hex-toasts shows the message).
+		this.addEventListener('eria-error', (e) => {
+			this.failed = (e as CustomEvent<{ type?: string }>).detail?.type === 'refused' ? 'refused' : 'failed';
+			this.deny();
+		});
+	}
+
+	/** The state to show: the failure while it is marked. */
+	protected shownState(state: string): string {
+		return this.failed ? t(this.failed) : state;
 	}
 
 	/** Deny shake, 450 ms; skipped when reduced motion is asked. */
@@ -333,6 +374,7 @@ export class HexDevice extends EriaWidget {
 	protected renderCell(lit: boolean, control: TemplateResult): TemplateResult {
 		return html`<div class="cell breathe ${lit ? 'lit' : ''} ${this.viewonly ? 'ro' : ''}" part="cell">
 				${hexFrame()}${control}${this.details ? this.renderHandle() : nothing}
+				${this.failed ? html`<span class="badge" aria-hidden="true">!</span>` : nothing}
 			</div>
 			${this.details ? this.renderDetail() : nothing}`;
 	}
@@ -356,7 +398,7 @@ export class HexDevice extends EriaWidget {
 	protected renderFace(state: string): TemplateResult {
 		return html`<hex-icon class="glyph" name=${this.icon || nothing}></hex-icon>
 			<span class="label">${this.label}</span>
-			<span class="state" aria-hidden="true">${state}</span>
+			<span class="state" aria-hidden="true">${this.shownState(state)}</span>
 			${this.viewonly ? html`<hex-icon class="lock" name="lock"></hex-icon>` : nothing}`;
 	}
 }

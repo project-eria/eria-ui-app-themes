@@ -495,6 +495,7 @@ export class HexNest extends LitElement {
 						@closed=${() => (this.editingId = null)}
 					></hex-settings>`
 				: nothing}
-			<p class="vh" role="status">${this.status}</p>`;
+			<p class="vh" role="status">${this.status}</p>
+			<hex-toasts></hex-toasts>`;
 	}
 }

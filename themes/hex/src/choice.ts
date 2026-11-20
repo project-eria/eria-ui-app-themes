@@ -256,7 +256,7 @@ export class HexChoice extends HexDevice {
 					<hex-icon class="glyph" name=${this.icon || nothing}></hex-icon>
 					<!-- With tags, the name is only read (room for the tags). -->
 					<span class=${active?.length ? 'vh' : 'label'}>${this.label}</span>
-					${active?.length ? this.#tags(active) : html`<span class="state">${state}</span>`}
+					${active?.length ? this.#tags(active) : html`<span class="state">${this.shownState(state)}</span>`}
 					${this.viewonly ? html`<hex-icon class="lock" name="lock"></hex-icon>` : nothing}
 				</button>`
 			)}

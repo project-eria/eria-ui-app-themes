@@ -147,7 +147,9 @@ const texts = {
 		addCount: '{n} appareils',
 		addHidden: '{n} masqués : le thème Hex ne sait pas les afficher.',
 		addNone: 'Aucun appareil trouvé.',
-		clearSearch: 'Effacer la recherche'
+		clearSearch: 'Effacer la recherche',
+		refused: 'Refusé',
+		failed: 'Échec'
 	},
 	en: {
 		on: 'On',
@@ -293,7 +295,9 @@ const texts = {
 		addCount: '{n} devices',
 		addHidden: '{n} hidden: the Hex theme can’t show them.',
 		addNone: 'No device found.',
-		clearSearch: 'Clear the search'
+		clearSearch: 'Clear the search',
+		refused: 'Refused',
+		failed: 'Failed'
 	}
 };
 

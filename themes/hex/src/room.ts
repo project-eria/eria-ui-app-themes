@@ -760,6 +760,7 @@ export class HexRoom extends LitElement {
 				</svg>
 			</main>
 			<div class="foot">${this.notices.length && !this.editing ? html`<hex-notices .notices=${this.notices}></hex-notices>` : nothing}</div></div>
-			<p class="vh" role="status">${this.status}</p>`;
+			<p class="vh" role="status">${this.status}</p>
+			<hex-toasts></hex-toasts>`;
 	}
 }

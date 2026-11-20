@@ -5,6 +5,7 @@ import { HexAccount } from './account';
 import { HexLogo } from './logo';
 import { HexClock } from './clock';
 import { HexNotices } from './notices';
+import { HexToasts } from './toasts';
 import { HexPower } from './power';
 import { HexReading } from './reading';
 import { HexFan } from './fan';
@@ -39,7 +40,8 @@ const elements = {
 	'hex-clock': HexClock,
 	'hex-reading': HexReading,
 	'hex-power': HexPower,
-	'hex-notices': HexNotices
+	'hex-notices': HexNotices,
+	'hex-toasts': HexToasts
 };
 for (const [tag, element] of Object.entries(elements)) {
 	if (!customElements.get(tag)) customElements.define(tag, element);
