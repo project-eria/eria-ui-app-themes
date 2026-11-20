@@ -1,0 +1,431 @@
+/*
+ * Hex's dress of the app's sign-in page (THEMES.md « Sign-in »): CSS only, the
+ * markup and the PIN stay the app's. Chosen by Cédric on 2026-11-20 (board
+ * « Connexion Hex »): profiles in the nest around the logo (1A), then the code
+ * typed on a honeycomb keypad whose digits change place (2A).
+ * Tokens: aspects/nuit.css (`.eria-login[data-aspect='nuit']`).
+ */
+.eria-login {
+	--s: clamp(6.5rem, 15vmin, 9.5rem); /* a profile hexagon's width */
+	--g: 0.75rem;
+	--hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+	position: fixed;
+	inset: 0;
+	overflow: auto;
+	color: var(--eria-ink, CanvasText);
+	background: var(--eria-hex-grid, none), var(--eria-hex-backdrop, var(--eria-bg, Canvas));
+	background-color: var(--eria-bg, Canvas);
+	font-family: var(--eria-font, system-ui, sans-serif);
+}
+.eria-login p,
+.eria-login h1 {
+	margin: 0;
+}
+.eria-login-error {
+	color: var(--eria-danger, CanvasText);
+	font-weight: 700;
+	text-align: center;
+}
+.eria-login-error:empty {
+	display: none;
+}
+.eria-login-help {
+	color: var(--eria-muted, GrayText);
+	text-align: center;
+}
+
+/* Hexagons: the edge is the button's background, the fill a pseudo-element inset of it. */
+.eria-login-profile,
+.eria-login-key,
+.eria-login-bio,
+.eria-login-chosen,
+.eria-login-logo {
+	position: relative;
+	isolation: isolate;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.3rem;
+	aspect-ratio: 100 / 115.47;
+	padding: 0;
+	border: 0;
+	clip-path: var(--hex);
+	background: var(--eria-hex-edge, ButtonText);
+	color: inherit;
+	font: inherit;
+}
+.eria-login-profile::before,
+.eria-login-key::before,
+.eria-login-bio::before,
+.eria-login-chosen::before,
+.eria-login-logo::before {
+	content: '';
+	position: absolute;
+	inset: 2px;
+	z-index: -1;
+	clip-path: var(--hex);
+	background: var(--eria-hex-surface, ButtonFace);
+}
+.eria-login button {
+	cursor: pointer;
+}
+.eria-login button:hover::before {
+	background: var(--eria-hex-surface-hover, ButtonFace);
+}
+.eria-login :is(.eria-login-profile, .eria-login-key, .eria-login-bio):focus-visible {
+	outline: none;
+	background: var(--eria-focus, Highlight);
+}
+.eria-login :is(.eria-login-profile, .eria-login-key, .eria-login-bio):focus-visible::before {
+	inset: var(--eria-focus-width, 3px);
+}
+.eria-login button:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+/* Lit: the chosen profile, « Valider », Face ID. */
+.eria-login-chosen,
+.eria-login-key[data-key='submit'],
+.eria-login-bio {
+	background: var(--eria-nav, Highlight);
+	filter: var(--eria-hex-glow, none);
+	--cat: var(--eria-nav);
+}
+.eria-login-chosen::before,
+.eria-login-key[data-key='submit']::before,
+.eria-login-bio::before {
+	background: color-mix(in oklab, var(--eria-nav, Highlight) 16%, var(--eria-hex-surface, Canvas));
+}
+
+/* ── Step 1: the profiles in the nest's first ring, around the logo ── */
+.eria-login[data-step='profile']::before {
+	content: '';
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	inline-size: calc(var(--s) * 4.1);
+	aspect-ratio: 1;
+	translate: -50% -50%;
+	border: 2px dotted color-mix(in oklab, var(--eria-ink, CanvasText) 40%, transparent);
+	border-radius: 50%;
+	pointer-events: none;
+}
+.eria-login[data-step='profile'] .eria-login-title {
+	position: absolute;
+	inset-block-start: 1.75rem;
+	inset-inline-start: 2rem;
+	font-size: 1.6rem;
+}
+.eria-login[data-step='profile'] > .eria-login-logo {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	inline-size: var(--s);
+	translate: -50% -50%;
+	background: color-mix(in oklab, var(--eria-hex-edge, GrayText) 30%, transparent);
+}
+.eria-login-logo::after {
+	content: '';
+	inline-size: 55%;
+	aspect-ratio: 1;
+	background: url(logo/logo-nuit.svg) center / contain no-repeat;
+}
+.eria-login-profiles {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.eria-login-profiles li {
+	/* Place in the ring: top left, top right, bottom left, bottom right, left, right. */
+	--dx: 0;
+	--dy: 0;
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	translate: calc(-50% + var(--dx) * (var(--s) + var(--g))) calc(-50% + var(--dy) * (var(--s) * 0.866 + var(--g) * 0.87));
+}
+.eria-login-profiles li:nth-child(1) {
+	--dx: -0.5;
+	--dy: -1;
+	--c: var(--eria-nav);
+}
+.eria-login-profiles li:nth-child(2) {
+	--dx: 0.5;
+	--dy: -1;
+	--c: var(--eria-cat-light);
+}
+.eria-login-profiles li:nth-child(3) {
+	--dx: -0.5;
+	--dy: 1;
+	--c: var(--eria-cat-air);
+}
+.eria-login-profiles li:nth-child(4) {
+	--dx: 0.5;
+	--dy: 1;
+	--c: var(--eria-cat-open);
+}
+.eria-login-profiles li:nth-child(5) {
+	--dx: -1;
+	--c: var(--eria-cat-energy);
+}
+.eria-login-profiles li:nth-child(6) {
+	--dx: 1;
+	--c: var(--eria-cat-secu);
+}
+.eria-login-profile {
+	inline-size: var(--s);
+}
+.eria-login-initials {
+	color: var(--c, var(--eria-nav, CanvasText));
+	font-size: calc(var(--s) * 0.2);
+	font-weight: 700;
+	line-height: 1;
+}
+.eria-login-name {
+	max-inline-size: 80%;
+	font-size: clamp(0.95rem, calc(var(--s) * 0.115), 1.15rem);
+	font-weight: 700;
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+/* More than six: a honeycomb-like row under the title, the logo and ring left out. */
+.eria-login[data-step='profile']:has(.eria-login-profiles li:nth-child(7))::before,
+.eria-login[data-step='profile']:has(.eria-login-profiles li:nth-child(7)) > .eria-login-logo {
+	display: none;
+}
+.eria-login-profiles:has(li:nth-child(7)) {
+	position: absolute;
+	inset: 6rem 2rem 2rem;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-content: center;
+	gap: var(--g);
+}
+.eria-login-profiles:has(li:nth-child(7)) li {
+	position: static;
+	translate: none;
+}
+.eria-login[data-step='profile'] > .eria-login-error {
+	position: absolute;
+	inset-inline: 1rem;
+	inset-block-end: 2rem;
+}
+
+/* ── Step 2: the profile and the code on the left, the honeycomb keypad on the right ── */
+.eria-login-pin {
+	--kz: calc(var(--s) * 0.68); /* a key's width */
+	--kx: calc(var(--kz) + var(--g) * 0.8);
+	--ky: calc(var(--kz) * 0.866 + var(--g) * 0.7);
+	min-block-size: 100%;
+	box-sizing: border-box;
+	padding: 2rem;
+	display: grid;
+	grid-template-columns: minmax(14rem, 20rem) auto;
+	grid-template-areas: 'chosen keypad' 'title keypad' 'label keypad' 'code keypad' 'help keypad' 'error keypad' 'back keypad';
+	justify-content: center;
+	align-content: center;
+	justify-items: center;
+	column-gap: clamp(2rem, 8vw, 6rem);
+	row-gap: 0.75rem;
+}
+.eria-login-chosen {
+	grid-area: chosen;
+	inline-size: var(--s);
+	font-size: calc(var(--s) * 0.26);
+	font-weight: 700;
+	color: var(--eria-nav, CanvasText);
+}
+.eria-login-pin .eria-login-title {
+	grid-area: title;
+	font-size: 1.6rem;
+}
+.eria-login-label {
+	grid-area: label;
+	color: var(--eria-muted, GrayText);
+	font-size: 1.05rem;
+}
+.eria-login-code {
+	grid-area: code;
+	position: relative;
+	padding: 0.4rem 0.6rem;
+	border-radius: 0.6rem;
+}
+.eria-login-code:has(.eria-login-input:focus-visible) {
+	outline: var(--eria-focus-width, 3px) solid var(--eria-focus, Highlight);
+	outline-offset: 2px;
+}
+/* The real field lies over the boxes, invisible: typing, pasting, managers work. */
+.eria-login-input {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	opacity: 0;
+	border: 0;
+	font-size: 1rem;
+}
+.eria-login-dots {
+	display: flex;
+	gap: 0.6rem;
+}
+.eria-login-dot {
+	inline-size: 1.9rem;
+	aspect-ratio: 100 / 115.47;
+	clip-path: var(--hex);
+	background: color-mix(in oklab, var(--eria-hex-edge, GrayText) 55%, transparent);
+}
+.eria-login-dot[data-on] {
+	background: var(--eria-ink, CanvasText);
+}
+.eria-login-input[aria-invalid] + .eria-login-dots .eria-login-dot {
+	background: color-mix(in oklab, var(--eria-danger, CanvasText) 70%, transparent);
+}
+.eria-login-pin .eria-login-help {
+	grid-area: help;
+}
+.eria-login-pin .eria-login-error {
+	grid-area: error;
+	max-inline-size: 20rem;
+}
+.eria-login-back {
+	grid-area: back;
+	min-block-size: 2.75rem;
+	padding: 0 1rem;
+	border: 0;
+	border-radius: 0.5rem;
+	background: none;
+	color: var(--eria-nav, LinkText);
+	font: inherit;
+	font-weight: 700;
+	text-decoration: underline;
+}
+.eria-login-back:focus-visible {
+	outline: var(--eria-focus-width, 3px) solid var(--eria-focus, Highlight);
+}
+
+/* Keypad: rows of 3, 4, 3 keys interlocked, then « Effacer » and « Valider ». */
+.eria-login-keypad {
+	grid-area: keypad;
+	align-self: center;
+	position: relative;
+	inline-size: calc(var(--kx) * 3 + var(--kz));
+	block-size: calc(var(--ky) * 3 + var(--kz) * 1.1547);
+}
+.eria-login-key {
+	--c: 0;
+	--r: 0;
+	position: absolute;
+	left: calc(var(--c) * var(--kx));
+	top: calc(var(--r) * var(--ky));
+	inline-size: var(--kz);
+	font-size: calc(var(--kz) * 0.3);
+	font-weight: 700;
+}
+.eria-login-key[data-key] {
+	font-size: clamp(0.85rem, calc(var(--kz) * 0.15), 1.05rem);
+}
+.eria-login-key:nth-child(1) { --c: 0.5; }
+.eria-login-key:nth-child(2) { --c: 1.5; }
+.eria-login-key:nth-child(3) { --c: 2.5; }
+.eria-login-key:nth-child(4) { --c: 0; --r: 1; }
+.eria-login-key:nth-child(5) { --c: 1; --r: 1; }
+.eria-login-key:nth-child(6) { --c: 2; --r: 1; }
+.eria-login-key:nth-child(7) { --c: 3; --r: 1; }
+.eria-login-key:nth-child(8) { --c: 0.5; --r: 2; }
+.eria-login-key:nth-child(9) { --c: 1.5; --r: 2; }
+.eria-login-key:nth-child(10) { --c: 2.5; --r: 2; }
+.eria-login-key:nth-child(11) { --c: 1; --r: 3; }
+.eria-login-key:nth-child(12) { --c: 2; --r: 3; }
+
+/* Narrow (phone, portrait tablet): one column, the keypad under the code. */
+@media (max-width: 44rem) {
+	.eria-login {
+		--s: clamp(5.5rem, 24vw, 8rem);
+	}
+	.eria-login-pin {
+		grid-template-columns: auto;
+		grid-template-areas: 'chosen' 'title' 'label' 'code' 'help' 'error' 'keypad' 'back';
+		grid-template-rows: none;
+		padding: 1.5rem 1rem;
+	}
+	.eria-login-chosen {
+		inline-size: calc(var(--s) * 0.7);
+	}
+	.eria-login-pin {
+		--kz: calc(var(--s) * 0.78);
+	}
+}
+
+/* ── Phone with Face ID: one big hexagon ── */
+.eria-login[data-step='bio'] {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 1.25rem;
+	padding: 2rem 1.5rem;
+	box-sizing: border-box;
+}
+.eria-login[data-step='bio'] > .eria-login-logo {
+	inline-size: calc(var(--s) * 0.6);
+	background: none;
+}
+.eria-login[data-step='bio'] > .eria-login-logo::before {
+	display: none;
+}
+.eria-login[data-step='bio'] .eria-login-title {
+	font-size: 1.6rem;
+}
+.eria-login-bio {
+	inline-size: clamp(11rem, calc(var(--s) * 1.6), 15rem);
+	gap: 0.6rem;
+	font-weight: 700;
+	font-size: 1rem;
+}
+.eria-login-bio svg {
+	inline-size: 35%;
+	block-size: auto;
+	color: var(--eria-nav, CanvasText);
+}
+.eria-login-bio span {
+	max-inline-size: 70%;
+	text-align: center;
+}
+.eria-login[data-step='bio'] .eria-login-help {
+	max-inline-size: 22rem;
+}
+
+/* Motion: only when welcome (terminal display options and the system). */
+@media (prefers-reduced-motion: no-preference) {
+	.eria-login-profiles li,
+	.eria-login-key,
+	.eria-login-chosen {
+		animation: eria-login-in calc(260ms * var(--eria-motion-time, 1)) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	}
+	.eria-login-profiles li {
+		animation-delay: calc(var(--i, 0) * 40ms * var(--eria-motion-time, 1));
+	}
+	.eria-login-key {
+		animation-delay: calc(var(--k, 0) * 18ms * var(--eria-motion-time, 1));
+	}
+}
+@keyframes eria-login-in {
+	from {
+		opacity: 0;
+		scale: 0.6;
+	}
+}
+
+@media (forced-colors: active) {
+	.eria-login :is(.eria-login-profile, .eria-login-key, .eria-login-bio, .eria-login-chosen, .eria-login-logo) {
+		background: ButtonText;
+	}
+	.eria-login :is(.eria-login-profile, .eria-login-key, .eria-login-bio, .eria-login-chosen, .eria-login-logo)::before {
+		background: ButtonFace;
+	}
+	.eria-login-dot[data-on] {
+		background: CanvasText;
+	}
+}

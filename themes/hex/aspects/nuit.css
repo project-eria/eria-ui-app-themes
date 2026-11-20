@@ -5,7 +5,8 @@
  * every text ≥ 4.5:1 against the surfaces below (REPORT.md §4).
  */
 hex-nest,
-[data-hex-aspect='nuit'] {
+[data-hex-aspect='nuit'],
+.eria-login[data-aspect='nuit'] {
 	color-scheme: dark;
 	/* Solid fallback; the page draws --eria-hex-backdrop (lightest point #27314a, contrasts measured on it). */
 	--eria-bg: #121829;
@@ -57,7 +58,8 @@ hex-nest,
 /* High contrast, asked in the terminal's display options (<html data-contrast>):
    text ≥ 7:1, stronger outlines, thicker focus, no halo (as Base's Contraste). */
 :root[data-contrast] hex-nest,
-:root[data-contrast] [data-hex-aspect='nuit'] {
+:root[data-contrast] [data-hex-aspect='nuit'],
+:root[data-contrast] .eria-login[data-aspect='nuit'] {
 	--eria-bg: #000000;
 	--eria-surface: #000000;
 	--eria-hex-backdrop: none;
