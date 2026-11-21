@@ -46,6 +46,7 @@ export class HexCamera extends HexDevice {
 	static properties = {
 		...HexDevice.properties,
 		single: { type: Boolean, reflect: true },
+		can: { attribute: false },
 		selectable: { type: Boolean },
 		chosen: { type: Boolean },
 		detected: { state: true },
@@ -97,8 +98,25 @@ export class HexCamera extends HexDevice {
 				justify-content: space-between;
 				align-items: baseline;
 				gap: 0.5rem;
-				padding: 0 12% 24%;
+				padding: 0 9% 24%;
 				text-align: start;
+			}
+			/* No image: the state goes under the name, nothing beside it. */
+			.caption.stack {
+				flex-direction: column;
+				align-items: flex-start;
+				gap: 0.1rem;
+			}
+			/* Padlock in a notch of the left hexagon's top-left flank (one cell: HexDevice's
+			   place and notch). DUO_POINTS starts on that flank; 1 viewBox unit = 100/206 cqi:
+			   flank 56.36, perimeter 580.46, the break is the flank's middle 40 %. */
+			:host(:not([single])) .badge.lock {
+				inset-inline-start: 12.43%;
+				inset-block-start: 13.25%;
+				inline-size: 7.28%;
+			}
+			:host(:not([single])) .ro > .frame polygon {
+				stroke-dasharray: 8.21cqi 10.94cqi 262.63cqi;
 			}
 			:host([single]) .caption {
 				flex-direction: column;
@@ -106,7 +124,11 @@ export class HexCamera extends HexDevice {
 				padding: 0 15% 24%;
 				text-align: center;
 			}
+			.caption .label {
+				min-inline-size: 0;
+			}
 			.caption .time {
+				white-space: nowrap;
 				font-size: clamp(0.7rem, 5cqi, 0.9rem);
 				color: #c9d3da;
 			}
@@ -218,6 +240,8 @@ export class HexCamera extends HexDevice {
 	];
 
 	declare single: boolean;
+	/** The person's rights (given by the app): without `latest` in `read`, the camera is closed to them. */
+	declare can: { read?: string[] } | undefined;
 	declare selectable: boolean;
 	declare chosen: boolean;
 	/** The kind of the detection marked now, '' when none. */
@@ -355,29 +379,36 @@ export class HexCamera extends HexDevice {
 	}
 
 	protected render() {
-		const image = jpeg(this.values.latest);
+		const denied = !!this.can && !this.can.read?.includes('latest');
+		const image = denied ? '' : jpeg(this.values.latest);
 		const time = clock(this.#latestAt);
-		const state = !this.online ? t('camOfflineAt', { time: time || '—' }) : image ? time : t('camNoImage');
+		// One state in words, under the name when there is no image (no time to set beside it).
+		const state = denied ? t('camDenied') : !this.online ? t('camOfflineAt', { time: time || '—' }) : image ? time : t('camNoImage');
+		// The padlock says the image is closed to this person; `viewonly` (no command
+		// granted) is the usual case of a camera, whose only command is a snapshot.
+		const locked = denied;
 		const frame = this.single
 			? html`<svg class="frame" viewBox=${HEX_VIEWBOX} preserveAspectRatio="none" aria-hidden="true">${svg`<polygon points=${HEX_POINTS} />`}</svg>`
 			: html`<svg class="frame" viewBox=${DUO_VIEWBOX} preserveAspectRatio="none" aria-hidden="true">${svg`<polygon points=${DUO_POINTS} />`}</svg>`;
-		return html`<div class="cell lit ${this.detected ? 'detected' : ''} ${this.online ? '' : 'offline'} ${this.chosen ? 'chosen' : ''}" part="cell">
+		return html`<div class="cell lit ${this.detected ? 'detected' : ''} ${this.online ? '' : 'offline'} ${this.chosen ? 'chosen' : ''} ${locked ? 'ro' : ''}" part="cell">
 				${frame}
 				<button
 					class="hit"
 					aria-haspopup=${this.selectable ? nothing : 'dialog'}
 					aria-pressed=${this.selectable ? (this.chosen ? 'true' : 'false') : nothing}
+					?disabled=${denied}
 					@click=${() => (this.selectable ? this.dispatchEvent(new CustomEvent('hex-pick', { bubbles: true, composed: true })) : this.#openFull())}
 				>
-					${image ? html`<img class="shot" src=${image} alt="" />` : html`<span class="waiting" aria-hidden="true">${t('camNoImage')}</span>`}
+					${image ? html`<img class="shot" src=${image} alt="" />` : nothing}
 					<span class="shade" aria-hidden="true"></span>
-					<span class="caption">
+					<span class="caption ${image ? '' : 'stack'}">
 						<span class="label">${this.label}</span>
-						<span class="vh">, ${t('camera')}, ${!this.online ? t('offline') : image ? t('camImageAt', { time }) : t('camNoImage')}</span>
+						<span class="vh">, ${t('camera')}, ${denied ? t('camDenied') : !this.online ? t('offline') : image ? t('camImageAt', { time }) : t('camNoImage')}</span>
 						<span class="time" aria-hidden="true">${state}</span>
 					</span>
 				</button>
 				${this.detected ? html`<span class="tag" aria-hidden="true">${this.detected}</span>` : nothing}
+				${locked ? html`<span class="badge lock" aria-hidden="true"><hex-icon name="lock"></hex-icon></span>` : nothing}
 			</div>
 			<span class="vh" role="status">${this.announce}</span>
 			${this.selectable ? nothing : this.renderDetail()}`;

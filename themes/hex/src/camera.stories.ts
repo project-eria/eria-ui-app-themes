@@ -66,6 +66,18 @@ export const HorsLigne: StoryObj = {
 	render: () => html`<hex-camera .thing=${camera('Sud', 40)} label="Sud" .online=${false}></hex-camera>`
 };
 
+export const AccesRefuse: StoryObj = {
+	name: 'Accès refusé',
+	decorators: ground,
+	render: () => html`<hex-camera .thing=${camera('Caméra entrée', 220)} label="Caméra entrée" .can=${{ read: [], write: [], invoke: [] }}></hex-camera>`
+};
+
+export const EnAttente: StoryObj = {
+	name: 'En attente d’image',
+	decorators: ground,
+	render: () => html`<hex-camera .thing=${mockThing('urn:cam:x', {})} label="Caméra entrée"></hex-camera>`
+};
+
 export const CaseSimple: StoryObj = {
 	decorators: ground,
 	name: 'Case simple (page Pièce)',
