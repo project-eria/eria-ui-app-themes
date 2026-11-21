@@ -1,0 +1,36 @@
+/*
+ * The app's panels and dialogs opened over a Hex page (THEMES.md, Panels):
+ * the Nuit palette (aspects/nuit.css, also set on these data-slot elements)
+ * put on the app's own variables. The shapes and controls stay the app's.
+ * Contrasts: the Nuit ones of REPORT.md §4 (text ≥ 4.5:1 on --eria-surface,
+ * outlines and focus ≥ 3:1); the high contrast follows nuit.css.
+ */
+[data-slot='sheet-content'],
+[data-slot='dialog-content'],
+[data-slot='alert-dialog-content'],
+[data-slot='dropdown-menu-content'],
+[data-slot='popover-content'] {
+	--background: var(--eria-surface);
+	--foreground: var(--eria-ink);
+	--card: color-mix(in oklab, var(--eria-surface), var(--eria-ink) 5%);
+	--card-foreground: var(--eria-ink);
+	--popover: var(--eria-surface);
+	--popover-foreground: var(--eria-ink);
+	--primary: var(--eria-accent);
+	--primary-foreground: #0b0f1a;
+	--secondary: color-mix(in oklab, var(--eria-surface), var(--eria-ink) 10%);
+	--secondary-foreground: var(--eria-ink);
+	--muted: color-mix(in oklab, var(--eria-surface), var(--eria-ink) 8%);
+	--muted-foreground: var(--eria-muted);
+	--accent: color-mix(in oklab, var(--eria-surface), var(--eria-ink) 12%);
+	--accent-foreground: var(--eria-ink);
+	--destructive: var(--eria-danger);
+	--border: color-mix(in oklab, var(--eria-line) 60%, transparent);
+	--input: var(--eria-line);
+	--ring: var(--eria-focus);
+	--radius: var(--eria-radius);
+	color-scheme: dark;
+	background-color: var(--background);
+	color: var(--foreground);
+	font-family: var(--eria-font);
+}

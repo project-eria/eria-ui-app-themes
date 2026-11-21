@@ -1,21 +1,23 @@
 {
 	"id": "hex",
 	"name": "Hex",
-	"version": "0.6.0",
-	"sdk": 2,
+	"version": "0.7.0",
+	"sdk": 3,
 	"entry": "index.js",
 	"login": "login.css",
-	"pagePanels": true,
+	"panels": "panels.css",
+	"preview": "hex-preview",
+	"icons": "hex-icon",
 	"aspects": [{ "id": "nuit", "name": "Nuit", "css": "aspects/nuit.css", "scheme": "dark" }],
 	"pages": [
 		{ "tag": "hex-nest", "layout": "nid", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"] },
-		{ "tag": "hex-room", "layout": "piece", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"] }
+		{ "tag": "hex-room", "layout": "piece", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "options": ["zone", "layer"] }
 	],
 	"widgets": [
-		{ "tag": "hex-light", "accepts": [{ "service": "LightBasic" }, { "service": "LightDimmer" }] },
-		{ "tag": "hex-shutter", "accepts": [{ "service": "ShutterBasic" }, { "service": "ShutterPosition" }] },
-		{ "tag": "hex-choice", "accepts": [{ "choice": true }] },
-		{ "tag": "hex-switch", "accepts": [{ "property": "boolean" }] },
+		{ "tag": "hex-light", "accepts": [{ "service": "LightBasic" }, { "service": "LightDimmer" }], "options": ["category", "icon"] },
+		{ "tag": "hex-shutter", "accepts": [{ "service": "ShutterBasic" }, { "service": "ShutterPosition" }], "options": ["category", "icon"] },
+		{ "tag": "hex-choice", "accepts": [{ "choice": true }], "options": ["category", "icon"] },
+		{ "tag": "hex-switch", "accepts": [{ "property": "boolean" }], "options": ["category", "icon"] },
 		{ "tag": "hex-nav", "accepts": [{ "app": "navigation" }] },
 		{ "tag": "hex-nav-group", "accepts": [{ "app": "navigation-group" }] }
 	],
@@ -37,7 +39,7 @@
 			"choices": { "default": null },
 			"zone": {
 				"default": "room",
-				"label": { "fr": "Place (page Pièce)", "en": "Place (Room page)" },
+				"label": { "fr": "Place", "en": "Place" },
 				"choices": [
 					{ "value": "room", "label": { "fr": "Autour de l'image", "en": "Around the image" } },
 					{ "value": "bar", "label": { "fr": "Dans la barre du haut", "en": "In the top bar" } }
@@ -45,7 +47,7 @@
 			},
 			"layer": {
 				"default": "",
-				"label": { "fr": "Calque de l'image (page Pièce)", "en": "Image layer (Room page)" },
+				"label": { "fr": "Calque de l'image", "en": "Image layer" },
 				"choices": [
 					{ "value": "", "label": { "fr": "Aucun", "en": "None" } },
 					{ "value": "suspension", "label": { "fr": "Suspension allumée", "en": "Pendant on" } },
@@ -58,33 +60,16 @@
 				"label": { "fr": "Couleur (catégorie)", "en": "Color (category)" },
 				"choices": [
 					{ "value": "", "label": { "fr": "Selon l'appareil", "en": "From the device" } },
-					{ "value": "light", "label": { "fr": "Lumière", "en": "Light" } },
-					{ "value": "heat", "label": { "fr": "Chauffage", "en": "Heating" } },
-					{ "value": "air", "label": { "fr": "Air", "en": "Air" } },
-					{ "value": "open", "label": { "fr": "Ouvrants", "en": "Openings" } },
-					{ "value": "secu", "label": { "fr": "Sécurité", "en": "Security" } },
-					{ "value": "energy", "label": { "fr": "Énergie", "en": "Energy" } },
-					{ "value": "mood", "label": { "fr": "Ambiance", "en": "Mood" } }
+					{ "value": "light", "label": { "fr": "Lumière", "en": "Light" }, "swatch": "var(--eria-cat-light)" },
+					{ "value": "heat", "label": { "fr": "Chauffage", "en": "Heating" }, "swatch": "var(--eria-cat-heat)" },
+					{ "value": "air", "label": { "fr": "Air", "en": "Air" }, "swatch": "var(--eria-cat-air)" },
+					{ "value": "open", "label": { "fr": "Ouvrants", "en": "Openings" }, "swatch": "var(--eria-cat-open)" },
+					{ "value": "secu", "label": { "fr": "Sécurité", "en": "Security" }, "swatch": "var(--eria-cat-secu)" },
+					{ "value": "energy", "label": { "fr": "Énergie", "en": "Energy" }, "swatch": "var(--eria-cat-energy)" },
+					{ "value": "mood", "label": { "fr": "Ambiance", "en": "Mood" }, "swatch": "var(--eria-cat-mood)" }
 				]
 			},
-			"icon": {
-				"default": "",
-				"label": { "fr": "Icône", "en": "Icon" },
-				"choices": [
-					{ "value": "", "label": { "fr": "Selon l'appareil", "en": "From the device" } },
-					{ "value": "light", "label": { "fr": "Ampoule", "en": "Bulb" } },
-					{ "value": "heat", "label": { "fr": "Thermomètre", "en": "Thermometer" } },
-					{ "value": "air", "label": { "fr": "Ventilation", "en": "Ventilation" } },
-					{ "value": "shutter", "label": { "fr": "Volet", "en": "Shutter" } },
-					{ "value": "door", "label": { "fr": "Porte", "en": "Door" } },
-					{ "value": "lock", "label": { "fr": "Cadenas", "en": "Padlock" } },
-					{ "value": "alarm", "label": { "fr": "Alarme", "en": "Alarm" } },
-					{ "value": "energy", "label": { "fr": "Énergie", "en": "Energy" } },
-					{ "value": "mood", "label": { "fr": "Ambiance", "en": "Mood" } },
-					{ "value": "home", "label": { "fr": "Maison", "en": "Home" } },
-					{ "value": "arrow", "label": { "fr": "Flèche", "en": "Arrow" } }
-				]
-			}
+			"icon": { "default": "", "label": { "fr": "Icône", "en": "Icon" }, "kind": "icon" }
 		}
 	}
 }

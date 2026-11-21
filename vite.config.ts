@@ -29,8 +29,10 @@ export default defineConfig({
 						if (existsSync(`themes/${id}/${file}`)) copyFileSync(`themes/${id}/${file}`, `dist/${id}/${file}`);
 					}
 					if (existsSync(`themes/${id}/aspects`)) cpSync(`themes/${id}/aspects`, `dist/${id}/aspects`, { recursive: true });
-					// The sign-in page's dress (CSS only) and the pictures it draws.
-					if (existsSync(`themes/${id}/login.css`)) copyFileSync(`themes/${id}/login.css`, `dist/${id}/login.css`);
+					// The sign-in page's and the app panels' dress (CSS only), and the pictures they draw.
+					for (const css of ['login.css', 'panels.css']) {
+						if (existsSync(`themes/${id}/${css}`)) copyFileSync(`themes/${id}/${css}`, `dist/${id}/${css}`);
+					}
 					if (existsSync(`themes/${id}/logo`)) cpSync(`themes/${id}/logo`, `dist/${id}/logo`, { recursive: true });
 				}
 			}

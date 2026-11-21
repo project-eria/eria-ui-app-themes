@@ -50,6 +50,9 @@ const aliases: Record<string, string> = {
  */
 export class HexIcon extends LitElement {
 	static properties = { name: { reflect: true } };
+	/** Every name an element's icon may take, for the app's icon picker (THEMES.md, `icons`):
+	 * the theme's own names first, then the Material Design catalogue. */
+	static names = [...Object.keys(aliases), ...catalogNames];
 	declare name: string;
 
 	static styles = css`

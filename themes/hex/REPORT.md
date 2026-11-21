@@ -78,16 +78,20 @@ Entrance (850 ms, staggered 60 ms), state transition (0.3 s), one 3.8 s glow bre
 - [ ] **In the app:** keyboard, screen reader and reduced motion inside the Tauri window — Cédric.
 
 
-## « Ajouter » panel (lot 23, 2026-11-18)
-- [x] **Axe-Core:** axe-core 4.10.2 (`wcag2a/aa`, `wcag21aa`, `wcag22aa`) on the story « Hex/Pages/Ajouter – Panneau », « Salon » unfolded: **0 violations**.
-- [x] **Flow (scripted in Storybook, « Dans le nid »):** a free cell opens the panel, focus on its heading; searching « eteindre » preselects « Allumer / éteindre »; « Ajouter » fires `eria-add {cell, device, function}` and closes the panel.
-- [x] **Contrast** (WCAG formula, against the panel's lightest point #14263d):
+## App panels dressed by Hex (0.7.0, 2026-11-21)
+Since 0.7.0 the « Ajouter » window, the settings of an element, a new page and the map of the
+pages are the app's own panels (covered by the app's REPORT.md); Hex only dresses them
+(`panels.css`, the Nuit palette on the app's variables) and draws the preview (`hex-preview`, inert).
+The former Hex panels (`hex-add`, `hex-settings`, `hex-pages`) and their checks are gone.
+- [x] **Contrast** (WCAG formula, on the panel surface #161e30 and on the hover/selected fill ≈ #2f3747):
   | Pair | Foreground | Background | Ratio | Floor | Result |
   | :--- | :--- | :--- | ---: | ---: | :--- |
-  | Text | #e8eef2 | #14263d | 13.06:1 | 4.5:1 | ✅ |
-  | Secondary text | #a8b3bb | #14263d | 7.15:1 | 4.5:1 | ✅ |
-  | « Sur la page » | #3fd9d0 | #14263d | 8.77:1 | 4.5:1 | ✅ |
-  | Card outline | #7d8bab | #14263d | 4.48:1 | 3:1 | ✅ |
-  | Focus ring | #7fb0ff | #14263d | 6.95:1 | 3:1 | ✅ |
-  | « Ajouter » text on its button | #11171c | #3fd9d0 | 10.36:1 | 4.5:1 | ✅ |
-- [ ] **Not checked:** the panel in the Tauri window on eria-dummy (the pretend house loads no theme).
+  | Text | #e8eef2 | #161e30 | 14.21:1 | 4.5:1 | ✅ |
+  | Secondary text | #a8b3bb | #161e30 | 7.79:1 | 4.5:1 | ✅ |
+  | Field outline | #7d8bab | #161e30 | 4.87:1 | 3:1 | ✅ |
+  | Focus ring | #7fb0ff | #161e30 | 7.57:1 | 3:1 | ✅ |
+  | Danger text | #ff9b9b | #161e30 | 8.25:1 | 4.5:1 | ✅ |
+  | Primary button text | #0b0f1a | #3fd9d0 | 10.98:1 | 4.5:1 | ✅ |
+  | Secondary text on hover fill | #a8b3bb | #2f3747 | 5.59:1 | 4.5:1 | ✅ |
+  | Field outline on hover fill | #7d8bab | #2f3747 | 3.50:1 | 3:1 | ✅ |
+- [ ] **Not checked:** axe and screen reader on the dressed panels in the Tauri window (eria-dummy) — to do with Cédric.

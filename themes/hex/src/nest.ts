@@ -1,5 +1,4 @@
-import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues, widget, type Addable, type ThemeElement, type Notice } from '/_sdk/eria-widgets.js';
-import type { PlanPage } from './pages';
+import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues, widget, type ThemeElement, type Notice } from '/_sdk/eria-widgets.js';
 import { hexFrame, hexStyles } from './base';
 import { backdropStyles } from './backdrop';
 import { HEX_CLIP, HEX_RATIO, axialToPixel, place, ringOf, ringsOf, spiral, type Cell } from './geometry';
@@ -7,9 +6,6 @@ import { t } from './i18n';
 import './account';
 import './logo';
 import './notices';
-import type { HexAdd } from './add';
-import './settings';
-import type { HexSettings } from './settings';
 
 const GAP = 0.06; // gap between cells, in cell widths
 const MAX_RINGS = 4;
@@ -24,12 +20,10 @@ const MAX_RINGS = 4;
  * each element becomes a "Move" button and the free cells appear dashed;
  * choosing an element then a cell fires `eria-place {element, cell}` (two of
  * them for a swap), which the app saves in the element's options; a free cell
- * chosen with no element opens Hex's own « Ajouter » panel (`hex-add`, fed
- * by the app's `addable`), which fires `eria-add {cell, device, function}`;
- * without `addable`, `eria-add {cell}` lets the app open its own window.
- * The chosen element shows « Réglages »: Hex's own settings panel
- * (`hex-settings`), whose changes go to the app as `eria-element-set` and
- * `eria-element-remove`. Hidden elements come in edit mode, dimmed.
+ * chosen with no element fires `eria-add {cell}`: the app opens its « Ajouter »
+ * window. The chosen element shows « Réglages », which fires
+ * `eria-settings {element}`: the app opens its settings panel (THEMES.md).
+ * Hidden elements come in edit mode, dimmed.
  */
 export class HexNest extends LitElement {
 	static properties = {
@@ -40,13 +34,10 @@ export class HexNest extends LitElement {
 		terminal: {},
 		session: { attribute: false },
 		pages: { attribute: false },
-		plan: { attribute: false },
 		editing: { type: Boolean, reflect: true },
 		notices: { attribute: false },
-		addable: { attribute: false },
 		size: { state: true },
 		selected: { state: true },
-		editingId: { state: true },
 		status: { state: true }
 	};
 
@@ -244,17 +235,11 @@ export class HexNest extends LitElement {
 	declare terminal: string;
 	declare session: { signedIn: boolean; name: string; level: number } | undefined;
 	declare pages: { id: string; title: string }[];
-	/** Every page with its links, for the page panels (people who may manage pages only). */
-	declare plan: PlanPage[] | undefined;
 	declare editing: boolean;
 	/** Notifications for the person on the terminal (THEMES.md), newest first. */
 	declare notices: Notice[];
-	/** What can be added (edit mode), for the « Ajouter » panel. */
-	declare addable: Addable | undefined;
 	declare size: number;
 	declare selected: string | null;
-	/** The element whose settings panel is open. */
-	declare editingId: string | null;
 	declare status: string;
 
 	#observer = new ResizeObserver(() => this.#fit());
@@ -276,7 +261,6 @@ export class HexNest extends LitElement {
 		this.notices = [];
 		this.size = 128;
 		this.selected = null;
-		this.editingId = null;
 		this.status = '';
 	}
 
@@ -378,10 +362,10 @@ export class HexNest extends LitElement {
 	}
 
 	#drop(cell: Cell) {
-		// Nothing chosen: add an element in this cell (Hex's panel, else the app's window).
+		// Nothing chosen: add an element in this cell (the app's « Ajouter » window).
 		if (!this.selected) {
-			if (this.addable) void this.renderRoot.querySelector<HexAdd>('hex-add')?.show(cell);
-			else this.dispatchEvent(new CustomEvent('eria-add', { detail: { cell }, bubbles: true, composed: true }));
+			this.#added = String(cell);
+			this.dispatchEvent(new CustomEvent('eria-add', { detail: { cell }, bubbles: true, composed: true }));
 			return;
 		}
 		const id = this.selected;
@@ -391,11 +375,10 @@ export class HexNest extends LitElement {
 		this.#refocus = id;
 	}
 
-	async #settings(id: string) {
+	/** « Réglages »: the app opens its settings panel of the element. */
+	#settings(id: string) {
 		this.#settingsOf = { id, cell: String(this.#placed.get(id)) };
-		this.editingId = id;
-		await this.updateComplete;
-		await this.renderRoot.querySelector<HexSettings>('hex-settings')?.show();
+		this.dispatchEvent(new CustomEvent('eria-settings', { detail: { element: id }, bubbles: true, composed: true }));
 	}
 
 	#at([q, r]: Cell) {
@@ -484,23 +467,7 @@ export class HexNest extends LitElement {
 			${this.notices.length && !this.editing
 				? html`<div class="notices"><hex-notices .notices=${this.notices}></hex-notices></div>`
 				: nothing}
-			${this.editing && this.addable
-				? html`<hex-add
-						.addable=${this.addable}
-						.pageTitle=${this.page?.title ?? ''}
-						@eria-add=${(e: CustomEvent<{ cell: Cell }>) => (this.#added = String(e.detail.cell))}
-					></hex-add>`
-				: nothing}
-			${this.editing
-				? html`<hex-settings
-						.element=${this.elements.find((e) => e.id === this.editingId)}
-						.pages=${this.pages}
-						.page=${this.page}
-						@closed=${() => (this.editingId = null)}
-					></hex-settings>`
-				: nothing}
 			<p class="vh" role="status">${this.status}</p>
-			<hex-toasts></hex-toasts>
-			<hex-pages .plan=${this.plan} .current=${this.page?.id ?? ''}></hex-pages>`;
+			<hex-toasts></hex-toasts>`;
 	}
 }

@@ -1,12 +1,18 @@
 /*
  * Hex, aspect Nuit (PLAN §5.6): night-blue ground (2026-10-25, was black), luminous outlines. Self-
  * contained: set on the nest itself, so it wins over the app's own aspect
- * (Ardoise, Contraste) that stays on <html>. Every outline color is ≥ 3:1 and
+ * (Ardoise, Contraste) that stays on <html>; also on the app's panels opened
+ * over a Hex page (data-slot), which panels.css dresses with it. Every outline color is ≥ 3:1 and
  * every text ≥ 4.5:1 against the surfaces below (REPORT.md §4).
  */
 hex-nest,
 [data-hex-aspect='nuit'],
-.eria-login[data-aspect='nuit'] {
+.eria-login[data-aspect='nuit'],
+[data-slot='sheet-content'],
+[data-slot='dialog-content'],
+[data-slot='alert-dialog-content'],
+[data-slot='dropdown-menu-content'],
+[data-slot='popover-content'] {
 	color-scheme: dark;
 	/* Solid fallback; the page draws --eria-hex-backdrop (lightest point #27314a, contrasts measured on it). */
 	--eria-bg: #121829;
@@ -59,7 +65,12 @@ hex-nest,
    text ≥ 7:1, stronger outlines, thicker focus, no halo (as Base's Contraste). */
 :root[data-contrast] hex-nest,
 :root[data-contrast] [data-hex-aspect='nuit'],
-:root[data-contrast] .eria-login[data-aspect='nuit'] {
+:root[data-contrast] .eria-login[data-aspect='nuit'],
+:root[data-contrast] [data-slot='sheet-content'],
+:root[data-contrast] [data-slot='dialog-content'],
+:root[data-contrast] [data-slot='alert-dialog-content'],
+:root[data-contrast] [data-slot='dropdown-menu-content'],
+:root[data-contrast] [data-slot='popover-content'] {
 	--eria-bg: #000000;
 	--eria-surface: #000000;
 	--eria-hex-backdrop: none;

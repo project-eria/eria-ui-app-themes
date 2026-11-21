@@ -6,7 +6,6 @@ import { HexLogo } from './logo';
 import { HexClock } from './clock';
 import { HexNotices } from './notices';
 import { HexToasts } from './toasts';
-import { HexPages } from './pages';
 import { HexPower } from './power';
 import { HexReading } from './reading';
 import { HexFan } from './fan';
@@ -17,8 +16,7 @@ import { HexIcon } from './icon';
 import { HexNav } from './nav';
 import { HexNavGroup } from './nav-group';
 import { HexNest } from './nest';
-import { HexAdd } from './add';
-import { HexSettings } from './settings';
+import { HexPreview } from './preview';
 import { HexRoom } from './room';
 import { HexSwitch } from './switch';
 
@@ -35,15 +33,13 @@ const elements = {
 	'hex-fan': HexFan,
 	'hex-row': HexRow,
 	'hex-nest': HexNest,
-	'hex-add': HexAdd,
-	'hex-settings': HexSettings,
+	'hex-preview': HexPreview,
 	'hex-room': HexRoom,
 	'hex-clock': HexClock,
 	'hex-reading': HexReading,
 	'hex-power': HexPower,
 	'hex-notices': HexNotices,
-	'hex-toasts': HexToasts,
-	'hex-pages': HexPages
+	'hex-toasts': HexToasts
 };
 for (const [tag, element] of Object.entries(elements)) {
 	if (!customElements.get(tag)) customElements.define(tag, element);
@@ -63,6 +59,7 @@ export { HexFan } from './fan';
 export { HexRow } from './row';
 export { HexNest } from './nest';
 export { HexRoom, rooms, type Room, type RoomLayer } from './room';
+export { HexPreview } from './preview';
 export * from './detail';
 export { HexClock } from './clock';
 export { HexReading } from './reading';
@@ -90,5 +87,6 @@ declare global {
 		'hex-notices': HexNotices;
 		'hex-nest': HexNest;
 		'hex-room': HexRoom;
+		'hex-preview': HexPreview;
 	}
 }
