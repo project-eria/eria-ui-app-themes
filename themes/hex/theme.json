@@ -1,7 +1,7 @@
 {
 	"id": "hex",
 	"name": "Hex",
-	"version": "0.7.0",
+	"version": "0.8.0",
 	"sdk": 3,
 	"entry": "index.js",
 	"login": "login.css",
@@ -11,13 +11,15 @@
 	"aspects": [{ "id": "nuit", "name": "Nuit", "css": "aspects/nuit.css", "scheme": "dark" }],
 	"pages": [
 		{ "tag": "hex-nest", "layout": "nid", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"] },
-		{ "tag": "hex-room", "layout": "piece", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "options": ["zone", "layer"] }
+		{ "tag": "hex-room", "layout": "piece", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "options": ["zone", "layer"] },
+		{ "tag": "hex-cameras", "layout": "cameras", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"] }
 	],
 	"widgets": [
 		{ "tag": "hex-light", "accepts": [{ "service": "LightBasic" }, { "service": "LightDimmer" }], "options": ["category", "icon"] },
 		{ "tag": "hex-shutter", "accepts": [{ "service": "ShutterBasic" }, { "service": "ShutterPosition" }], "options": ["category", "icon"] },
 		{ "tag": "hex-choice", "accepts": [{ "choice": true }], "options": ["category", "icon"] },
 		{ "tag": "hex-switch", "accepts": [{ "property": "boolean" }], "options": ["category", "icon"] },
+		{ "tag": "hex-camera", "accepts": [{ "service": "Camera" }], "options": ["category"] },
 		{ "tag": "hex-nav", "accepts": [{ "app": "navigation" }] },
 		{ "tag": "hex-nav-group", "accepts": [{ "app": "navigation-group" }] }
 	],

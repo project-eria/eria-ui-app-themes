@@ -57,29 +57,49 @@ function angle([q, r]: Cell): number {
 
 const key = ([q, r]: Cell) => `${q},${r}`;
 
+/** Cells an element covers: its anchor, plus its right-hand neighbour of the same row when double (PLAN §5.6, case double). */
+export const coveredCells = ([q, r]: Cell, cells = 1): Cell[] => (cells === 2 ? [[q, r], [q + 1, r]] : [[q, r]]);
+
 /**
- * Cells of the elements of a page: the one each element chose (PLAN §5.6),
- * unless it is the center or already taken; the others fill the free cells in
- * spiral order. Returns the cell of every element, by id.
+ * Where an element of `cells` cells can go at `cell`, among the `taken` ones:
+ * that cell (with its right neighbour when double), else for a double the pair
+ * ending there (its left neighbour as anchor); null when neither is free.
+ * The center is always taken.
  */
-export function place(elements: { id: string; cell?: unknown }[]): Map<string, Cell> {
+export function fit(cell: Cell, cells: number, taken: Set<string>): Cell | null {
+	const free = (anchor: Cell) => coveredCells(anchor, cells).every((c) => !taken.has(key(c)) && key(c) !== '0,0');
+	if (free(cell)) return cell;
+	const left: Cell = [cell[0] - 1, cell[1]];
+	return cells === 2 && free(left) ? left : null;
+}
+
+/**
+ * Anchors of the elements of a page: the cell each element chose (PLAN §5.6),
+ * unless it is the center or already taken (a double element also takes its
+ * right neighbour, or the pair ending there); the others fill the free cells
+ * in spiral order. Returns the anchor of every element, by id.
+ */
+export function place(elements: { id: string; cell?: unknown; cells?: number }[]): Map<string, Cell> {
 	const placed = new Map<string, Cell>();
 	const taken = new Set([key([0, 0])]);
 	const valid = (c: unknown): c is Cell => Array.isArray(c) && c.length === 2 && c.every(Number.isInteger);
+	const take = (id: string, anchor: Cell, cells: number) => {
+		placed.set(id, anchor);
+		for (const c of coveredCells(anchor, cells)) taken.add(key(c));
+	};
 	for (const e of elements) {
-		if (valid(e.cell) && !taken.has(key(e.cell))) {
-			placed.set(e.id, e.cell);
-			taken.add(key(e.cell));
-		}
+		const anchor = valid(e.cell) ? fit(e.cell, e.cells ?? 1, taken) : null;
+		if (anchor) take(e.id, anchor, e.cells ?? 1);
 	}
-	const rest = elements.filter((e) => !placed.has(e.id));
-	const free = spiral(Math.max(1, Math.ceil(Math.sqrt((elements.length + 1) / 3)) + 1)).filter((c) => !taken.has(key(c)));
-	for (const e of rest) {
-		let c = free.shift();
+	let rings = Math.max(1, Math.ceil(Math.sqrt((elements.length + 1) / 3)) + 1);
+	for (const e of elements.filter((x) => !placed.has(x.id))) {
+		let anchor: Cell | null = null;
 		// More elements than the rings planned: grow outward.
-		for (let k = 2; !c; k++) c = spiral(k).find((x) => !taken.has(key(x)));
-		placed.set(e.id, c);
-		taken.add(key(c));
+		for (; !anchor; rings++) {
+			for (const c of spiral(rings)) if ((anchor = fit(c, e.cells ?? 1, taken))) break;
+			if (anchor) break;
+		}
+		take(e.id, anchor, e.cells ?? 1);
 	}
 	return placed;
 }

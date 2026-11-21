@@ -19,6 +19,8 @@ import { HexNest } from './nest';
 import { HexPreview } from './preview';
 import { HexRoom } from './room';
 import { HexSwitch } from './switch';
+import { HexCamera } from './camera';
+import { HexCameras } from './cameras';
 
 const elements = {
 	'hex-icon': HexIcon,
@@ -27,6 +29,7 @@ const elements = {
 	'hex-nav': HexNav,
 	'hex-nav-group': HexNavGroup,
 	'hex-switch': HexSwitch,
+	'hex-camera': HexCamera,
 	'hex-choice': HexChoice,
 	'hex-light': HexLight,
 	'hex-shutter': HexShutter,
@@ -35,6 +38,7 @@ const elements = {
 	'hex-nest': HexNest,
 	'hex-preview': HexPreview,
 	'hex-room': HexRoom,
+	'hex-cameras': HexCameras,
 	'hex-clock': HexClock,
 	'hex-reading': HexReading,
 	'hex-power': HexPower,
@@ -52,6 +56,8 @@ export { HexIcon, iconNames } from './icon';
 export { HexNav } from './nav';
 export { HexNavGroup, type GroupLink } from './nav-group';
 export { HexSwitch } from './switch';
+export { HexCamera, detectedName } from './camera';
+export { HexCameras } from './cameras';
 export { HexChoice, type HexChoiceItem } from './choice';
 export { HexLight, type Member } from './light';
 export { HexShutter } from './shutter';
@@ -76,6 +82,7 @@ declare global {
 		'hex-nav': HexNav;
 		'hex-nav-group': HexNavGroup;
 		'hex-switch': HexSwitch;
+		'hex-camera': HexCamera;
 		'hex-choice': HexChoice;
 		'hex-light': HexLight;
 		'hex-shutter': HexShutter;
@@ -87,6 +94,7 @@ declare global {
 		'hex-notices': HexNotices;
 		'hex-nest': HexNest;
 		'hex-room': HexRoom;
+		'hex-cameras': HexCameras;
 		'hex-preview': HexPreview;
 	}
 }

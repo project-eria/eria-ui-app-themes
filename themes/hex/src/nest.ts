@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues, widget, type ThemeElement, type Notice } from '/_sdk/eria-widgets.js';
 import { hexFrame, hexStyles } from './base';
 import { backdropStyles } from './backdrop';
-import { HEX_CLIP, HEX_RATIO, axialToPixel, place, ringOf, ringsOf, spiral, type Cell } from './geometry';
+import { HEX_CLIP, HEX_RATIO, axialToPixel, coveredCells, fit, place, ringOf, ringsOf, spiral, type Cell } from './geometry';
 import { t } from './i18n';
 import './account';
 import './logo';
@@ -9,6 +9,9 @@ import './notices';
 
 const GAP = 0.06; // gap between cells, in cell widths
 const MAX_RINGS = 4;
+
+/** Cells an element's widget takes: `static cells = 2` on its class (hex-camera), else one. */
+const cellsOf = (e: ThemeElement): number => (customElements.get(e.spec?.tag ?? '') as { cells?: number } | undefined)?.cells ?? 1;
 
 /**
  * The nest (PLAN §5.6): the page type of Hex. The account in the center, then
@@ -290,9 +293,9 @@ export class HexNest extends LitElement {
 		}
 		if (changed.has('notices') && !changed.has('elements') && !changed.has('editing')) this.#fit();
 		if (changed.has('elements') || changed.has('editing')) {
-			this.#placed = place(this.elements.map((e) => ({ id: e.id, cell: e.options?.cell })));
+			this.#placed = place(this.elements.map((e) => ({ id: e.id, cell: e.options?.cell, cells: cellsOf(e) })));
 			// In edit mode one more ring, for room to move into.
-			this.#rings = Math.min(MAX_RINGS, ringsOf(this.#placed.values()) + (this.editing ? 1 : 0));
+			this.#rings = Math.min(MAX_RINGS, ringsOf(this.#covered().map(([, c]) => c)) + (this.editing ? 1 : 0));
 			if (!this.editing) this.selected = null;
 			this.#fit();
 		}
@@ -342,6 +345,16 @@ export class HexNest extends LitElement {
 		return this.elements.find((e) => e.id === id)?.name ?? '';
 	}
 
+	#cells(id: string) {
+		const e = this.elements.find((x) => x.id === id);
+		return e ? cellsOf(e) : 1;
+	}
+
+	/** Every cell an element covers, with its id (a double element twice), but `except`'s. */
+	#covered(except = ''): [string, Cell][] {
+		return [...this.#placed].filter(([id]) => id !== except).flatMap(([id, c]) => coveredCells(c, this.#cells(id)).map((x): [string, Cell] => [id, x]));
+	}
+
 	#emit(element: string, cell: Cell) {
 		this.dispatchEvent(new CustomEvent('eria-place', { detail: { element, cell }, bubbles: true, composed: true }));
 	}
@@ -353,7 +366,11 @@ export class HexNest extends LitElement {
 			this.status = this.selected ? t('chosen', { name: this.#name(id) }) : '';
 			return;
 		}
-		// Another element is chosen: the two swap cells.
+		// Another element is chosen: the two swap cells, when they take as many.
+		if (this.#cells(from) !== this.#cells(id)) {
+			this.status = t('swapNo', { a: this.#name(from), b: this.#name(id) });
+			return;
+		}
 		this.#emit(from, this.#placed.get(id)!);
 		this.#emit(id, this.#placed.get(from)!);
 		this.status = t('swapped', { a: this.#name(from), b: this.#name(id) });
@@ -369,8 +386,14 @@ export class HexNest extends LitElement {
 			return;
 		}
 		const id = this.selected;
-		this.#emit(id, cell);
-		this.status = t('placed', { name: this.#name(id), n: ringOf(cell) });
+		// A double element takes this cell and its right neighbour, or the pair ending here.
+		const anchor = fit(cell, this.#cells(id), new Set(this.#covered(id).map(([, c]) => String(c))));
+		if (!anchor) {
+			this.status = t('noPair', { name: this.#name(id) });
+			return;
+		}
+		this.#emit(id, anchor);
+		this.status = t('placed', { name: this.#name(id), n: ringOf(anchor) });
 		this.selected = null;
 		this.#refocus = id;
 	}
@@ -381,9 +404,11 @@ export class HexNest extends LitElement {
 		this.dispatchEvent(new CustomEvent('eria-settings', { detail: { element: id }, bubbles: true, composed: true }));
 	}
 
-	#at([q, r]: Cell) {
+	/** Position of a slot: the center of its cell, or of its two cells when double. */
+	#at([q, r]: Cell, cells = 1) {
 		const { x, y } = axialToPixel(q, r, this.size, this.size * GAP);
-		return `left:calc(50% + ${x}px);top:calc(50% + ${y}px)`;
+		const dx = cells === 2 ? (this.size * (1 + GAP)) / 2 : 0;
+		return `left:calc(50% + ${x + dx}px);top:calc(50% + ${y}px)`;
 	}
 
 	#orbit() {
@@ -424,7 +449,7 @@ export class HexNest extends LitElement {
 					</div>
 				</div>
 			</div>`;
-		return html`<div class=${e.hidden ? 'slot hidden-el' : 'slot'} data-id=${e.id} style="${this.#at(cell)};--eria-hex-index:${index + 1}">
+		return html`<div class=${e.hidden ? 'slot hidden-el' : 'slot'} data-id=${e.id} style="${this.#at(cell, cellsOf(e))};--eria-hex-index:${index + 1}">
 			${this.editing
 				? html`<div class="moving inert" inert>${body}</div>
 						<button class="pick" aria-pressed=${this.selected === e.id ? 'true' : 'false'} @click=${() => this.#pick(e.id)}>
@@ -444,11 +469,11 @@ export class HexNest extends LitElement {
 		const elements = [...this.elements].sort(
 			(a, b) => order.indexOf(String(this.#placed.get(a.id))) - order.indexOf(String(this.#placed.get(b.id)))
 		);
-		const taken = new Set([...this.#placed.values()].map(String));
+		const taken = new Set(this.#covered().map(([, c]) => String(c)));
 		const free = this.editing ? spiral(this.#rings).filter((c) => !taken.has(String(c))) : [];
 		return html`<h1 class="vh">${this.page?.title ?? ''}</h1>
 			<div class="account" ?inert=${this.editing}><hex-account .session=${this.session}></hex-account></div>
-			<div style="--size:${this.size}px">
+			<div style="--size:${this.size}px;--eria-hex-gap:${this.size * GAP}px">
 				${this.#orbit()}
 				${this.editing ? html`<p class="hintbar" aria-hidden="true">${t('editHint')}</p>` : nothing}
 				<div class="slot" style="${this.#at([0, 0])}">

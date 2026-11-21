@@ -95,3 +95,19 @@ The former Hex panels (`hex-add`, `hex-settings`, `hex-pages`) and their checks 
   | Secondary text on hover fill | #a8b3bb | #2f3747 | 5.59:1 | 4.5:1 | ✅ |
   | Field outline on hover fill | #7d8bab | #2f3747 | 3.50:1 | 3:1 | ✅ |
 - [ ] **Not checked:** axe and screen reader on the dressed panels in the Tauri window (eria-dummy) — to do with Cédric.
+
+## Cameras (0.8.0, 2026-11-21)
+`hex-camera` (nest double cell, room single cell, detail image form) and `hex-cameras` (mosaic page).
+- [x] **Behaviour in Storybook** (« Hex/Hexagones/Caméra », Chromium, 2026-11-21): the double cell sits on two cells of a row beside the logo; a detection shows the tag 2 s; the detail opens on the 4K image renewed every second, « Pause » freezes it (« En pause · image de … »); in the mosaic a detection brings « Portail » large, activating « Entrée » puts it large and only it is `aria-pressed`; phone width: large view first.
+- [x] **Contrast** (WCAG formula; worst case: a white image under the shade):
+  | Pair | Foreground | Background | Ratio | Floor | Result |
+  | :--- | :--- | :--- | ---: | ---: | :--- |
+  | Name over the shaded image | #e8eef2 | ≈ #39404d | 9.71:1 | 4.5:1 | ✅ |
+  | Time over the shaded image | #c9d3da | ≈ #39404d | 7.47:1 | 4.5:1 | ✅ |
+  | Detection tag | #11171c | #ff6fa8 | 6.96:1 | 4.5:1 | ✅ |
+  | « 4K · heure » pill over a white image | #e8eef2 | ≈ #504f5a | 6.18:1 | 4.5:1 | ✅ |
+  | Camera outline (secu) | #ff6fa8 | #27314a | 4.98:1 | 3:1 | ✅ |
+  | Camera shown large (accent) | #3fd9d0 | #27314a | 7.42:1 | 3:1 | ✅ |
+  | « Pause » pressed | #11171c | #ff6fa8 | 6.96:1 | 4.5:1 | ✅ |
+- [ ] **Not checked:** axe on the stories, VoiceOver, the Tauri window with a real camera (eria-dummy cannot show its devices at the moment: its server gets 401 from the nodes).
+

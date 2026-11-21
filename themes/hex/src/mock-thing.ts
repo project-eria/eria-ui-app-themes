@@ -8,6 +8,8 @@ export type MockAction = (values: Values, input?: unknown) => Values | Promise<V
 export interface MockThing extends ThingHandle {
 	/** Changes a value as if the house did it (lamp switched at the wall). */
 	set(property: string, value: unknown): void;
+	/** Fires an event as if the house did (a camera's detection). */
+	fire(event: string, data?: unknown): void;
 }
 
 export function mockThing(
@@ -19,10 +21,18 @@ export function mockThing(
 	const values: Values = { ...initial };
 	const listeners = new Map<string, Set<Listener>>();
 	const emit = (p: string) => listeners.get(p)?.forEach((l) => l(values[p]));
+	const events = new Map<string, Set<Listener>>();
 	return {
 		id,
 		read: async (p) => values[p],
-		subscribe: () => () => {}, // events: none in the stories
+		subscribe: (e, l) => {
+			const set = events.get(e) ?? new Set<Listener>();
+			events.set(e, set);
+			set.add(l);
+			return () => {
+				set.delete(l);
+			};
+		},
 		write: async (p, v) => {
 			values[p] = v;
 			emit(p);
@@ -47,7 +57,8 @@ export function mockThing(
 		set: (p, v) => {
 			values[p] = v;
 			emit(p);
-		}
+		},
+		fire: (e, data) => events.get(e)?.forEach((l) => l(data))
 	};
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEX_RATIO, axialToPixel, petalCells, place, ring, ringOf, spiral } from './geometry';
+import { HEX_RATIO, axialToPixel, fit, petalCells, place, ring, ringOf, spiral } from './geometry';
 
 describe('hex geometry', () => {
 	it('uses the pointy-top ratio', () => {
@@ -56,5 +56,31 @@ describe('petals of a group of links', () => {
 		expect(petalCells(2)).toEqual([[-1, 0], [1, 0]]);
 		expect(petalCells(6)).toEqual(ring(1));
 		expect(petalCells(8).map(ringOf)).toEqual([1, 1, 1, 1, 1, 1, 2, 2]);
+	});
+});
+
+describe('double cells', () => {
+	it('takes the chosen cell and its right neighbour', () => {
+		const placed = place([
+			{ id: 'cam', cell: [1, 0], cells: 2 },
+			{ id: 'a', cell: [2, 0] }
+		]);
+		expect(placed.get('cam')).toEqual([1, 0]);
+		// [2, 0] is the camera's second cell: « a » goes elsewhere.
+		expect(placed.get('a')).not.toEqual([2, 0]);
+		expect(placed.get('a')).not.toEqual([1, 0]);
+	});
+	it('ends on the chosen cell when its right neighbour is taken, never on the center', () => {
+		expect(fit([1, 0], 2, new Set(['0,0', '2,0']))).toBeNull();
+		expect(fit([2, -1], 2, new Set(['0,0', '3,-1']))).toEqual([1, -1]);
+		expect(fit([-1, 0], 2, new Set(['0,0']))).toEqual([-2, 0]);
+	});
+	it('places doubles that chose nothing on two free cells of a row', () => {
+		const placed = place([{ id: 'cam', cells: 2 }, { id: 'a' }, { id: 'b' }]);
+		const [q, r] = placed.get('cam')!;
+		const used = [...placed.entries()].filter(([id]) => id !== 'cam').map(([, c]) => String(c));
+		expect(used).not.toContain(`${q},${r}`);
+		expect(used).not.toContain(`${q + 1},${r}`);
+		expect([`${q},${r}`, `${q + 1},${r}`]).not.toContain('0,0');
 	});
 });

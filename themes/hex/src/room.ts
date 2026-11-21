@@ -606,7 +606,9 @@ export class HexRoom extends LitElement {
 			Object.assign(kept, props);
 			return kept;
 		}
-		const drawn = widget({ ...e, spec: { ...e.spec, props } });
+		// A room page has one cell per element: a double one (hex-camera) gets `single`.
+		const double = (customElements.get(e.spec.tag) as { cells?: number } | undefined)?.cells === 2;
+		const drawn = widget({ ...e, spec: { ...e.spec, props: double ? { ...props, single: true } : props } });
 		if (drawn) this.#widgets.set(e.id, drawn);
 		return drawn;
 	}
