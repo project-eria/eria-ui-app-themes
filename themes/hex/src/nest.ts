@@ -128,6 +128,11 @@ export class HexNest extends LitElement {
 				stroke-width: calc(var(--eria-focus-width, 3px) * 1.5);
 				stroke-dasharray: none;
 			}
+			/* Each slot is its own stacking context (translate): the chosen one goes above its
+			   neighbours, or the next cells cover its frame and « Réglages ». */
+			.slot:has(.pick[aria-pressed='true']) {
+				z-index: 2;
+			}
 			.slot:has(.pick[aria-pressed='true']) .moving {
 				outline: 2px dashed var(--eria-focus, Highlight);
 				outline-offset: 0.4rem;
