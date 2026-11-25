@@ -1,5 +1,5 @@
 import { html, nothing } from '/_sdk/eria-widgets.js';
-import { HexDevice } from './base';
+import { HexDevice, type Gauge } from './base';
 import { detailDialog } from './detail';
 import { m, t } from './i18n';
 
@@ -33,6 +33,15 @@ export class HexSwitch extends HexDevice {
 	protected signal() {
 		const value = this.values[this.property ?? 'on'];
 		return this.online && typeof value === 'boolean' ? (value ? 'on' : 'off') : undefined;
+	}
+
+	/** On = full, off = empty; the set point is the value asked for (a write, or toggle's opposite). */
+	protected gauge(): Gauge | undefined {
+		const name = this.property ?? 'on';
+		const value = this.values[name];
+		if (typeof value !== 'boolean') return undefined;
+		const asked = this.setpoints[name];
+		return { real: value ? 100 : 0, target: typeof asked === 'boolean' ? (asked ? 100 : 0) : undefined, percent: false };
 	}
 
 	#state(value: unknown): string {

@@ -1,5 +1,5 @@
 import { html } from '/_sdk/eria-widgets.js';
-import { HexDevice } from './base';
+import { HexDevice, type Gauge } from './base';
 import { chips, detailDialog, rangeControl } from './detail';
 import { m, t } from './i18n';
 
@@ -40,6 +40,15 @@ export class HexShutter extends HexDevice {
 		const p = this.#position();
 		if (!this.online || p === undefined) return undefined;
 		return p <= 0 ? 'closed' : p >= 100 ? 'open' : 'mid';
+	}
+
+	/** Real: the opening; set point: a position asked for, else open (100) or closed (0). */
+	protected gauge(): Gauge | undefined {
+		const real = this.#position();
+		if (real === undefined) return undefined;
+		const { position, open } = this.setpoints;
+		const target = typeof position === 'number' ? position : typeof open === 'boolean' ? (open ? 100 : 0) : undefined;
+		return { real, target, percent: this.#hasPosition };
 	}
 
 	#state(): string {

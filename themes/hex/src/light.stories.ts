@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from '/_sdk/eria-widgets.js';
 import { openDetail } from './detail-play';
 import './index';
-import { mockThing, toggle, type MockAction } from './mock-thing';
+import { mockThing, toggle, travel, type MockAction } from './mock-thing';
 
 interface Args {
 	label: string;
@@ -48,4 +48,20 @@ export const DetailEteinte: Story = { args: { on: false }, play: ({ canvasElemen
 export const DetailSansVariateur: Story = {
 	args: { dimmable: false, rooms: false, label: 'Applique' },
 	play: ({ canvasElement }) => openDetail(canvasElement, 'hex-light')
+};
+
+/** Control hexagon: a fade travels (≈ 3 s), the set point shown meanwhile; « 30 → 70 % ». */
+export const VariateurEnMouvement: Story = {
+	name: 'Variateur en mouvement (consigne)',
+	args: { on: true, brightness: 30, dimmable: true },
+	render: (a) => {
+		const glide = travel('brightness', (input) => Number(input));
+		const fadeSlowly: MockAction = (v, input, house) => ({ ...glide(v, input, house), on: true });
+		return html`<hex-light
+			.thing=${mockThing('urn:eria:demo:lights', { on: a.on, brightness: a.brightness }, { toggle, fade: fadeSlowly }, { delay: 600 })}
+			label=${a.label}
+			details
+			dimmable
+		></hex-light>`;
+	}
 };

@@ -1,5 +1,5 @@
 import { html, nothing } from '/_sdk/eria-widgets.js';
-import { HexDevice } from './base';
+import { HexDevice, type Gauge } from './base';
 import { detailDialog, rangeControl } from './detail';
 import { m, t } from './i18n';
 import type { ThingHandle } from './base';
@@ -49,6 +49,19 @@ export class HexLight extends HexDevice {
 
 	protected signal() {
 		return this.online && typeof this.values.on === 'boolean' ? (this.values.on ? 'on' : 'off') : undefined;
+	}
+
+	/** Real: the brightness when on (full for a plain light), 0 when off; set point: a fade's
+	 * brightness, else on (its last level, full) or off. */
+	protected gauge(): Gauge | undefined {
+		const on = this.values.on;
+		if (typeof on !== 'boolean') return undefined;
+		const dimmable = this.#isDimmable;
+		const level = this.#level();
+		const full = dimmable && level ? level : 100;
+		const { brightness, on: asked } = this.setpoints;
+		const target = typeof brightness === 'number' ? brightness : typeof asked === 'boolean' ? (asked ? full : 0) : undefined;
+		return { real: on ? full : 0, target, percent: dimmable };
 	}
 
 	#state(): string {

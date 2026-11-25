@@ -3,13 +3,21 @@ import type { ThingHandle } from './base';
 type Listener = Parameters<ThingHandle['observe']>[1];
 
 type Values = Record<string, unknown>;
-export type MockAction = (values: Values, input?: unknown) => Values | Promise<Values>;
+/** What an action may do besides returning the new values: move like a real device. */
+export interface MockHouse {
+	set(property: string, value: unknown): void;
+	/** The set point eria-ui-server would push (undefined: cleared). */
+	setpoint(property: string, value: unknown): void;
+}
+export type MockAction = (values: Values, input?: unknown, house?: MockHouse) => Values | Promise<Values>;
 
 export interface MockThing extends ThingHandle {
 	/** Changes a value as if the house did it (lamp switched at the wall). */
 	set(property: string, value: unknown): void;
 	/** Fires an event as if the house did (a camera's detection). */
 	fire(event: string, data?: unknown): void;
+	/** A set point as eria-ui-server pushes it (another terminal's command); undefined clears it. */
+	setpoint(property: string, value: unknown): void;
 }
 
 export function mockThing(
@@ -22,6 +30,19 @@ export function mockThing(
 	const listeners = new Map<string, Set<Listener>>();
 	const emit = (p: string) => listeners.get(p)?.forEach((l) => l(values[p]));
 	const events = new Map<string, Set<Listener>>();
+	const setpoints: Values = {};
+	const setpointListeners = new Map<string, Set<Listener>>();
+	const house: MockHouse = {
+		set: (p, v) => {
+			values[p] = v;
+			emit(p);
+		},
+		setpoint: (p, v) => {
+			if (v === undefined) delete setpoints[p];
+			else setpoints[p] = v;
+			setpointListeners.get(p)?.forEach((l) => l(v));
+		}
+	};
 	return {
 		id,
 		read: async (p) => values[p],
@@ -41,7 +62,7 @@ export function mockThing(
 			const run = actions[action];
 			if (!run) throw new Error(`Unknown action: ${action}`);
 			if (delay) await new Promise((r) => setTimeout(r, delay));
-			const next = await run(values, input);
+			const next = await run(values, input, house);
 			Object.assign(values, next);
 			Object.keys(next).forEach(emit);
 		},
@@ -54,13 +75,38 @@ export function mockThing(
 				set.delete(l);
 			};
 		},
-		set: (p, v) => {
-			values[p] = v;
-			emit(p);
+		observeSetpoint: (p, l) => {
+			const set = setpointListeners.get(p) ?? new Set<Listener>();
+			setpointListeners.set(p, set);
+			set.add(l);
+			l(setpoints[p]);
+			return () => {
+				set.delete(l);
+			};
 		},
+		set: house.set,
+		setpoint: house.setpoint,
 		fire: (e, data) => events.get(e)?.forEach((l) => l(data))
 	};
 }
+
+/**
+ * An action that moves a number like a real device: the set point at once, then the property
+ * step by step (every `every` ms, `steps` steps) until it gets there, and the set point cleared.
+ */
+export const travel =
+	(property: string, target: (input: unknown, values: Values) => number, { steps = 8, every = 400 } = {}): MockAction =>
+	(values, input, house) => {
+		const from = Number(values[property] ?? 0);
+		const to = target(input, values);
+		house!.setpoint(property, to);
+		for (let i = 1; i <= steps; i++)
+			setTimeout(() => {
+				house!.set(property, Math.round(from + ((to - from) * i) / steps));
+				if (i === steps) house!.setpoint(property, undefined);
+			}, every * i);
+		return {};
+	};
 
 export const toggle: MockAction = (v) => ({ on: !v.on });
 export const failing =

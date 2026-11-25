@@ -12,10 +12,32 @@ export type ThingHandle = NonNullable<EriaWidget['thing']>;
 export const CATEGORIES = ['light', 'heat', 'air', 'open', 'secu', 'energy', 'mood'] as const;
 export type HexCategory = (typeof CATEGORIES)[number];
 
-/** Outline of a cell, drawn behind the control (the control is clipped to the same shape). */
-export const hexFrame = () =>
+const HEX_H = 115.47; // height of HEX_VIEWBOX
+
+/** The level a device shows (control hexagon, DESIGN.md): its real state and, while a command is
+ * on its way, its set point, both 0–100; `percent`: say them as « 30 → 70 % ». */
+export interface Gauge {
+	real: number;
+	target?: number;
+	percent: boolean;
+}
+
+/**
+ * Outline of a cell, drawn behind the control (the control is clipped to the same shape).
+ * With a gauge: the fill rises to the real level, a dashed line marks the set point until the
+ * real state reaches it, and the outline is drawn again on top (`edge`).
+ */
+export const hexFrame = (gauge?: Gauge) =>
 	html`<svg class="frame" viewBox=${HEX_VIEWBOX} preserveAspectRatio="none" aria-hidden="true">
 		${svg`<path d=${HEX_PATH} />`}
+		${gauge
+			? svg`<defs><clipPath id="hex-in"><path d=${HEX_PATH} /></clipPath></defs>
+				<g clip-path="url(#hex-in)">
+					<rect class="gauge" x="0" width="100" y=${HEX_H * (1 - gauge.real / 100)} height=${(HEX_H * gauge.real) / 100} />
+					${gauge.target !== undefined ? svg`<line class="setpoint" x1="0" x2="100" y1=${HEX_H * (1 - gauge.target / 100)} y2=${HEX_H * (1 - gauge.target / 100)} />` : nothing}
+				</g>
+				<path class="edge" d=${HEX_PATH} />`
+			: nothing}
 	</svg>`;
 
 /**
@@ -105,18 +127,67 @@ export const hexStyles = css`
 
 	/*
 	 * Lit = the state's aspect is Actif or Attention (« Signaler », DESIGN.md): its colour (--cat,
-	 * set on the cell) on the outline, the icon and a light tint of the fill; text keeps the ink color.
+	 * set on the cell) on the icon and a light tint of the fill; text keeps the ink color. At rest
+	 * the outline stays neutral (control hexagon, point 1); Attention keeps its orange outline.
 	 */
 	.lit .frame {
 		filter: var(--eria-hex-glow, none);
 	}
 	.lit .frame path {
 		fill: color-mix(in oklab, var(--cat) 16%, var(--eria-hex-surface, Canvas));
+	}
+	.warn .frame path {
 		stroke: var(--cat);
 		stroke-width: 3px;
 	}
 	.lit .glyph {
 		color: var(--cat);
+	}
+	/*
+	 * Gauge (control hexagon, DESIGN.md): the cell stays plain and the fill rises to the real
+	 * level, tinted by the aspect (Actif: its colour; Neutre: a light grey, point 2).
+	 */
+	.gauged .frame path,
+	.gauged.lit .frame path {
+		fill: var(--eria-hex-surface, Canvas);
+	}
+	.frame .gauge {
+		fill: color-mix(in oklab, var(--eria-ink, CanvasText) 16%, var(--eria-hex-surface, Canvas));
+	}
+	.lit .frame .gauge {
+		fill: color-mix(in oklab, var(--cat) 34%, var(--eria-hex-surface, Canvas));
+	}
+	.frame .setpoint {
+		stroke: var(--cat);
+		stroke-width: 1.5px;
+		stroke-dasharray: 4 3;
+		vector-effect: non-scaling-stroke;
+	}
+	.frame path.edge.edge {
+		fill: none;
+	}
+	/* A command on its way: sent = a coloured dash that marches (still without motion, point 3);
+	   received, until the real state reaches the set point = a plain coloured outline (point 1). */
+	.sending .frame path {
+		stroke: var(--cat);
+		stroke-width: 3px;
+		stroke-dasharray: 6 5;
+	}
+	.moving .frame path {
+		stroke: var(--cat);
+		stroke-width: 3px;
+	}
+	/* Offline: still visible, dimmed, a still light dotted outline (as an offline camera). */
+	.offline {
+		opacity: 0.55;
+	}
+	.offline .frame path {
+		stroke: var(--eria-hex-edge-ro, GrayText);
+		stroke-dasharray: 3 4;
+	}
+	.hint {
+		font-size: clamp(0.65rem, 8cqi, 0.85rem);
+		color: var(--eria-muted, GrayText);
 	}
 
 	/* Read-only (guest): disabled without dimming, marked by a padlock and a darker cell. */
@@ -265,6 +336,18 @@ export const hexStyles = css`
 		/* One breath (3.8 s) after switching on: under the 5 s of SC 2.2.2, which would
 		   otherwise require a pause control. Every looping animation of the family plays
 		   --eria-hex-loops times (1 by default, each one ≤ 5 s); "infinite" keeps them going. */
+		.sending .frame path {
+			animation: eria-hex-march calc(0.8s * var(--eria-motion-time, 1)) linear infinite;
+			animation-play-state: var(--eria-motion-ambient, running);
+		}
+		.frame .gauge,
+		.frame .setpoint {
+			transition:
+				y calc(0.6s * var(--eria-motion-time, 1)) ease-out,
+				height calc(0.6s * var(--eria-motion-time, 1)) ease-out,
+				y1 calc(0.6s * var(--eria-motion-time, 1)) ease-out,
+				y2 calc(0.6s * var(--eria-motion-time, 1)) ease-out;
+		}
 		.breathe.lit .frame {
 			animation: eria-hex-breathe calc(3.8s * var(--eria-motion-time, 1)) ease-in-out var(--eria-hex-loops, 1);
 			animation-play-state: var(--eria-motion-ambient, running);
@@ -280,6 +363,11 @@ export const hexStyles = css`
 			opacity: 1;
 			scale: 1;
 			rotate: 0deg;
+		}
+	}
+	@keyframes eria-hex-march {
+		to {
+			stroke-dashoffset: -11;
 		}
 	}
 	@keyframes eria-hex-breathe {
@@ -353,9 +441,10 @@ export class HexDevice extends EriaWidget {
 	 * `threshold` are « Signaler ».
 	 */
 	declare options: ({ category?: string; icon?: string; reason?: string; threshold?: string } & Record<string, unknown>) | undefined;
-	/** Last command failed: « refused » (the Thing said no to this profile) or « failed »;
-	 * set on `eria-error`, cleared by hex-toasts when its message is closed. */
-	declare failed: 'refused' | 'failed' | undefined;
+	/** Last command failed: « refused » (the Thing said no to this profile), « noAnswer » (timed
+	 * out, unreachable: a touch sends it again) or « failed »; set on `eria-error`, cleared by
+	 * hex-toasts when its message is closed, or by a retry. */
+	declare failed: 'refused' | 'noAnswer' | 'failed' | undefined;
 
 	constructor() {
 		super();
@@ -365,9 +454,40 @@ export class HexDevice extends EriaWidget {
 		this.variant = 'tile';
 		// A refused or failed command shakes and marks the cell (hex-toasts shows the message).
 		this.addEventListener('eria-error', (e) => {
-			this.failed = (e as CustomEvent<{ type?: string }>).detail?.type === 'refused' ? 'refused' : 'failed';
+			const type = (e as CustomEvent<{ type?: string }>).detail?.type;
+			this.failed = type === 'refused' ? 'refused' : type === 'timeout' || type === 'offline' ? 'noAnswer' : 'failed';
 			this.deny();
 		});
+	}
+
+	/** Last action sent, to send it again after « Sans réponse ». */
+	#last?: { action: string; input?: unknown };
+
+	/**
+	 * After « Sans réponse », a touch sends the same command again (point 6); after « Refusé »,
+	 * retrying would not help: nothing is sent, the cell says « Droits requis ».
+	 */
+	protected act(action: string, input?: unknown) {
+		if (this.failed === 'refused') {
+			this.deny();
+			return undefined;
+		}
+		if (this.failed === 'noAnswer' && this.#last) ({ action, input } = this.#last);
+		this.failed = undefined;
+		this.#last = { action, input };
+		return super.act(action, input);
+	}
+
+	/** The level to draw (real state and set point, 0–100); undefined: a plain cell. */
+	protected gauge(): Gauge | undefined {
+		return undefined;
+	}
+
+	/** « 30 → 70 % » while a set point is on its way, else the device's own state. */
+	protected towards(state: string): string {
+		const g = this.gauge();
+		if (!g?.percent || g.target === undefined || !this.online) return state;
+		return `${Math.round(g.real)} → ${Math.round(g.target)} %`;
 	}
 
 	/** The current state for « Signaler »; undefined (offline, no value, nothing to signal): no aspect of its own. */
@@ -392,7 +512,7 @@ export class HexDevice extends EriaWidget {
 
 	/** The state to show: the failure while it is marked, else the reason of an Attention. */
 	protected shownState(state: string): string {
-		return this.failed ? t(this.failed) : (this.reason(state) ?? state);
+		return this.failed ? t(this.failed) : (this.reason(state) ?? this.towards(state));
 	}
 
 	/** Deny shake, 450 ms; skipped when reduced motion is asked. */
@@ -448,12 +568,15 @@ export class HexDevice extends EriaWidget {
 		this.#on = on;
 		const aspect = this.signal() ? this.aspect() : { kind: on ? 'active' : 'neutral', colour: '' };
 		const warn = aspect.kind === 'attention';
+		const gauge = this.online ? this.gauge() : undefined;
+		const phase = this.failed ? '' : this.sending ? 'sending' : gauge?.target !== undefined ? 'moving' : '';
 		return html`<div
-				class="cell breathe ${aspect.kind === 'neutral' ? '' : 'lit'} ${warn ? 'warn' : ''} ${this.viewonly ? 'ro' : ''}"
+				class="cell breathe ${aspect.kind === 'neutral' ? '' : 'lit'} ${warn ? 'warn' : ''} ${this.viewonly ? 'ro' : ''} ${gauge ? 'gauged' : ''} ${phase} ${this.online ? '' : 'offline'}"
 				style=${aspect.colour ? `--cat: ${aspect.colour}` : nothing}
 				part="cell"
+				aria-busy=${this.sending ? 'true' : nothing}
 			>
-				${hexFrame()}${control}${this.details ? this.renderHandle() : nothing}
+				${hexFrame(gauge)}${control}${this.details ? this.renderHandle() : nothing}
 				${this.viewonly ? html`<span class="badge lock" aria-hidden="true"><hex-icon name="lock"></hex-icon></span>` : nothing}
 				${this.failed || warn ? html`<span class="badge ${this.failed ? '' : 'warn'}" aria-hidden="true">!</span>` : nothing}
 			</div>
@@ -483,6 +606,9 @@ export class HexDevice extends EriaWidget {
 		const told = !this.failed && this.reason(state) !== undefined;
 		return html`<hex-icon class="glyph" name=${this.icon || nothing}></hex-icon>
 			<span class="label">${this.label}</span>
-			<span class="state" aria-hidden=${told ? nothing : 'true'}>${this.shownState(state)}</span>`;
+			<span class="state" aria-hidden=${told ? nothing : 'true'}>${this.shownState(state)}</span>
+			${this.failed === 'noAnswer' || this.failed === 'refused'
+				? html`<span class="hint">${t(this.failed === 'refused' ? 'rightsNeeded' : 'retry')}</span>`
+				: nothing}`;
 	}
 }

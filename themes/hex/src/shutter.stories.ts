@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from '/_sdk/eria-widgets.js';
 import { openDetail } from './detail-play';
 import './index';
-import { mockThing, type MockAction } from './mock-thing';
+import { mockThing, travel, type MockAction } from './mock-thing';
 
 interface Args {
 	label: string;
@@ -37,6 +37,28 @@ type Story = StoryObj<Args>;
 export const Tuile: Story = {};
 /** Full-screen detail: opening, Open / Half way / Stop / Close. */
 export const Detail: Story = { play: ({ canvasElement }) => openDetail(canvasElement, 'hex-shutter') };
+/** Control hexagon: the shutter travels (≈ 3 s); the outline and the dashed line show the set
+ * point until the position gets there. Touch it, or use the detail's slider. */
+export const EnMouvement: Story = {
+	name: 'En mouvement (consigne)',
+	render: (a) =>
+		html`<hex-shutter
+			.thing=${mockThing(
+				'urn:eria:demo:shutters',
+				{ position: a.position, open: a.position > 0 },
+				{
+					open: travel('position', () => 100),
+					close: travel('position', () => 0),
+					stop: () => ({}),
+					setPosition: travel('position', (input) => Number(input))
+				},
+				{ delay: 600 }
+			)}
+			label=${a.label}
+			details
+			positionable
+		></hex-shutter>`
+};
 export const DetailSansPosition: Story = {
 	args: { positionable: false, position: 0, label: 'Porte-fenêtre' },
 	play: ({ canvasElement }) => openDetail(canvasElement, 'hex-shutter')
