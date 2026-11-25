@@ -19,6 +19,7 @@ import { HexNest } from './nest';
 import { HexPreview } from './preview';
 import { HexRoom } from './room';
 import { HexSwitch } from './switch';
+import { HexButton, HexNumber, HexValue } from './data';
 import { HexCamera } from './camera';
 import { HexCameras } from './cameras';
 
@@ -29,6 +30,9 @@ const elements = {
 	'hex-nav': HexNav,
 	'hex-nav-group': HexNavGroup,
 	'hex-switch': HexSwitch,
+	'hex-value': HexValue,
+	'hex-number': HexNumber,
+	'hex-button': HexButton,
 	'hex-camera': HexCamera,
 	'hex-choice': HexChoice,
 	'hex-light': HexLight,
@@ -56,6 +60,7 @@ export { HexIcon, iconNames } from './icon';
 export { HexNav } from './nav';
 export { HexNavGroup, type GroupLink } from './nav-group';
 export { HexSwitch } from './switch';
+export { HexButton, HexNumber, HexValue } from './data';
 export { HexCamera, detectedName } from './camera';
 export { HexCameras } from './cameras';
 export { HexChoice, type HexChoiceItem } from './choice';

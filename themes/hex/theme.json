@@ -1,7 +1,7 @@
 {
 	"id": "hex",
 	"name": "Hex",
-	"version": "0.8.2",
+	"version": "0.9.0",
 	"sdk": 3,
 	"entry": "index.js",
 	"login": "login.css",
@@ -10,18 +10,77 @@
 	"icons": "hex-icon",
 	"aspects": [{ "id": "nuit", "name": "Nuit", "css": "aspects/nuit.css", "scheme": "dark" }],
 	"pages": [
-		{ "tag": "hex-nest", "layout": "nid", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"] },
-		{ "tag": "hex-room", "layout": "piece", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "options": ["zone", "layer"] },
-		{ "tag": "hex-cameras", "layout": "cameras", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"] }
+		{ "tag": "hex-nest", "layout": "nid", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "format": "hex" },
+		{ "tag": "hex-room", "layout": "piece", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "options": ["zone", "layer"], "format": "hex" },
+		{ "tag": "hex-cameras", "layout": "cameras", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "format": "hex" }
 	],
 	"widgets": [
-		{ "tag": "hex-light", "accepts": [{ "service": "LightBasic" }, { "service": "LightDimmer" }], "options": ["category", "icon"] },
-		{ "tag": "hex-shutter", "accepts": [{ "service": "ShutterBasic" }, { "service": "ShutterPosition" }], "options": ["category", "icon"] },
-		{ "tag": "hex-choice", "accepts": [{ "choice": true }], "options": ["category", "icon"] },
-		{ "tag": "hex-switch", "accepts": [{ "property": "boolean" }], "options": ["category", "icon"] },
-		{ "tag": "hex-camera", "accepts": [{ "service": "Camera" }], "options": ["category"] },
-		{ "tag": "hex-nav", "accepts": [{ "app": "navigation" }] },
-		{ "tag": "hex-nav-group", "accepts": [{ "app": "navigation-group" }] }
+		{
+			"tag": "hex-light",
+			"name": { "fr": "Lumière", "en": "Light" },
+			"description": { "fr": "Allume et éteint d’un geste ; luminosité dans le détail.", "en": "On and off in one tap; brightness in the detail." },
+			"accepts": [{ "service": "LightBasic" }, { "service": "LightDimmer" }],
+			"options": ["category", "icon"],
+			"formats": ["hex"]
+		},
+		{
+			"tag": "hex-shutter",
+			"name": { "fr": "Volet", "en": "Shutter" },
+			"description": { "fr": "Ouvre et ferme ; position dans le détail.", "en": "Opens and closes; position in the detail." },
+			"accepts": [{ "service": "ShutterBasic" }, { "service": "ShutterPosition" }],
+			"options": ["category", "icon"],
+			"formats": ["hex"]
+		},
+		{
+			"tag": "hex-camera",
+			"name": { "fr": "Caméra", "en": "Camera" },
+			"description": { "fr": "Image en direct sur deux cases, plein écran au toucher.", "en": "Live image on two cells, full screen on tap." },
+			"accepts": [{ "service": "Camera" }],
+			"options": ["category"],
+			"formats": ["hex"]
+		},
+		{
+			"tag": "hex-choice",
+			"name": { "fr": "Choix", "en": "Choice" },
+			"description": { "fr": "Une valeur parmi une liste, en pétales.", "en": "One value among a list, as petals." },
+			"accepts": [{ "choice": true }],
+			"options": ["category", "icon"],
+			"formats": ["hex"]
+		},
+		{
+			"tag": "hex-switch",
+			"name": { "fr": "Interrupteur", "en": "Switch" },
+			"description": { "fr": "Marche / arrêt d’un geste.", "en": "On / off in one tap." },
+			"accepts": [{ "property": "boolean" }],
+			"options": ["category", "icon"],
+			"formats": ["hex"]
+		},
+		{
+			"tag": "hex-number",
+			"name": { "fr": "Réglage", "en": "Setting" },
+			"description": { "fr": "La valeur ; curseur ou champ dans le détail.", "en": "The value; slider or field in the detail." },
+			"accepts": [{ "property": "number", "writable": true }, { "property": "integer", "writable": true }],
+			"options": ["category", "icon"],
+			"formats": ["hex"]
+		},
+		{
+			"tag": "hex-value",
+			"name": { "fr": "Valeur", "en": "Value" },
+			"description": { "fr": "La valeur et son unité, en lecture.", "en": "The value and its unit, read only." },
+			"accepts": [{ "property": "*" }],
+			"options": ["category", "icon"],
+			"formats": ["hex"]
+		},
+		{
+			"tag": "hex-button",
+			"name": { "fr": "Bouton", "en": "Button" },
+			"description": { "fr": "Lance l’action d’un geste.", "en": "Runs the action in one tap." },
+			"accepts": [{ "action": true }],
+			"options": ["category", "icon"],
+			"formats": ["hex"]
+		},
+		{ "tag": "hex-nav", "name": { "fr": "Lien", "en": "Link" }, "accepts": [{ "app": "navigation" }], "formats": ["hex"] },
+		{ "tag": "hex-nav-group", "name": { "fr": "Groupe de liens", "en": "Group of links" }, "accepts": [{ "app": "navigation-group" }], "formats": ["hex"] }
 	],
 	"options": {
 		"theme": {},

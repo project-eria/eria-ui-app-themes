@@ -98,7 +98,11 @@ const texts = {
 		sevAlert: 'Alerte',
 		newNotice: 'Nouvelle notification : {title}',
 		refused: 'Refusé',
-		failed: 'Échec'
+		failed: 'Échec',
+		run: 'Lancer',
+		setting: 'Réglage',
+		setValue: 'Régler',
+		value: 'Valeur'
 	},
 	en: {
 		on: 'On',
@@ -195,7 +199,11 @@ const texts = {
 		sevAlert: 'Alert',
 		newNotice: 'New notification: {title}',
 		refused: 'Refused',
-		failed: 'Failed'
+		failed: 'Failed',
+		run: 'Run',
+		setting: 'Setting',
+		setValue: 'Set',
+		value: 'Value'
 	}
 };
 

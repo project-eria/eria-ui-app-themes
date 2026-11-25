@@ -1,0 +1,126 @@
+// Data widgets of Hex (PLAN §2.2): one hexagon for one function of a device,
+// whatever its type — a value, a setting, an action. Device widgets (light,
+// shutter…) cover the known types; these cover the rest.
+import { css, formatValue, html, nothing } from '/_sdk/eria-widgets.js';
+import { HexDevice } from './base';
+import { detailDialog, rangeControl } from './detail';
+import { m, t } from './i18n';
+
+/** Generic data cells: mood color and icon until the element's options say otherwise. */
+class HexData extends HexDevice {
+	constructor() {
+		super();
+		this.category = 'mood';
+		this.icon = 'mood';
+	}
+
+	/** The value of the property, in words with its unit. */
+	protected text(): string {
+		if (!this.online) return t('offline');
+		const value = this.values[this.property ?? ''];
+		return value === undefined ? m.no_value() : formatValue(value, this.schema);
+	}
+}
+
+/**
+ * Read-only value (temperature of a pool, days before a filter change…): the
+ * name and the value, read as text (no control).
+ */
+export class HexValue extends HexData {
+	static styles = [
+		...HexDevice.styles,
+		css`
+			.hit {
+				cursor: default;
+			}
+			.value {
+				font-size: clamp(0.8rem, 12cqi, 1.3rem);
+				font-weight: 600;
+				font-variant-numeric: tabular-nums;
+			}
+		`
+	];
+
+	protected render() {
+		return this.renderCell(
+			false,
+			html`<div class="hit">
+				<hex-icon class="glyph" name=${this.icon || nothing}></hex-icon>
+				<span class="label">${this.label}</span>
+				<span class="value">${this.shownState(this.text())}</span>
+			</div>`
+		);
+	}
+}
+
+/**
+ * Setting of a writable number (speed, duration, setpoint): the cell shows the
+ * value and opens the detail, where a slider (bounded schema) or a number field
+ * sets it; the value is written on release.
+ */
+export class HexNumber extends HexData {
+	#write(v: number) {
+		if (Number.isNaN(v)) return;
+		this.run(() => this.thing!.write(this.property!, this.schema.type === 'integer' ? Math.round(v) : v));
+	}
+
+	protected renderDetail() {
+		const { minimum, maximum } = this.schema;
+		const value = this.values[this.property ?? ''];
+		const n = typeof value === 'number' ? value : undefined;
+		const text = this.text();
+		const bounded = minimum !== undefined && maximum !== undefined;
+		const level = bounded && n !== undefined && maximum! > minimum! ? ((n - minimum!) / (maximum! - minimum!)) * 100 : 0;
+		const control = bounded
+			? rangeControl({
+					id: 'set',
+					label: t('setting'),
+					value: n ?? minimum!,
+					text,
+					min: minimum,
+					max: maximum,
+					step: this.schema.type === 'integer' ? 1 : 0.1,
+					disabled: this.locked,
+					change: (v) => this.#write(v)
+				})
+			: html`<div class="ctl">
+					<label class="cap" for="set">${t('setting')}</label>
+					<input
+						id="set"
+						type="number"
+						step=${this.schema.type === 'integer' ? 1 : 'any'}
+						.value=${n === undefined ? '' : String(n)}
+						?disabled=${this.locked}
+						@change=${(e: Event) => this.#write(Number((e.target as HTMLInputElement).value))}
+					/>
+				</div>`;
+		return detailDialog(this.label, { kicker: t('setting'), value: text, sub: '', level }, control);
+	}
+
+	protected render() {
+		return html`${this.renderCell(
+			false,
+			html`<button class="hit" aria-haspopup="dialog" ?disabled=${!this.online} @click=${() => this.dialog('detail')?.showModal()}>
+				${this.renderFace(this.text())}
+				<span class="vh">${t('setValue')} · ${this.text()}</span>
+			</button>`
+		)}${this.details ? nothing : this.renderDetail()}`;
+	}
+}
+
+/** Action without input (start the watering, boost the ventilation): the cell runs it. */
+export class HexButton extends HexData {
+	static properties = { ...HexDevice.properties, action: {} };
+
+	/** Action invoked on activation. */
+	declare action: string;
+
+	protected render() {
+		return this.renderCell(
+			false,
+			html`<button class="hit" ?disabled=${this.locked || !this.action} @click=${() => this.act(this.action)}>
+				${this.renderFace(this.online ? t('run') : t('offline'))}
+			</button>`
+		);
+	}
+}
