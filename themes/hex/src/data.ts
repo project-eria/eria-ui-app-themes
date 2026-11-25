@@ -2,7 +2,7 @@
 // whatever its type — a value, a setting, an action. Device widgets (light,
 // shutter…) cover the known types; these cover the rest.
 import { css, formatValue, html, nothing } from '/_sdk/eria-widgets.js';
-import { HexDevice } from './base';
+import { HexDevice, type SignalState } from './base';
 import { detailDialog, rangeControl } from './detail';
 import { m, t } from './i18n';
 
@@ -12,6 +12,14 @@ class HexData extends HexDevice {
 		super();
 		this.category = 'mood';
 		this.icon = 'mood';
+	}
+
+	/** Above or below the element's `threshold` (« Signaler »), when both are numbers. */
+	protected signal(): SignalState | undefined {
+		const value = this.values[this.property ?? ''];
+		const threshold = Number.parseFloat(String(this.options?.threshold ?? '').replace(',', '.'));
+		if (!this.online || typeof value !== 'number' || Number.isNaN(threshold)) return undefined;
+		return value > threshold ? 'above' : 'below';
 	}
 
 	/** The value of the property, in words with its unit. */
@@ -27,6 +35,11 @@ class HexData extends HexDevice {
  * name and the value, read as text (no control).
  */
 export class HexValue extends HexData {
+	/** The reason of an Attention; without one, the side of the threshold (« > −12 »). */
+	#reason(): string | undefined {
+		return this.reason(`${this.signal() === 'above' ? '>' : '≤'} ${this.options?.threshold ?? ''}`);
+	}
+
 	static styles = [
 		...HexDevice.styles,
 		css`
@@ -47,7 +60,8 @@ export class HexValue extends HexData {
 			html`<div class="hit">
 				<hex-icon class="glyph" name=${this.icon || nothing}></hex-icon>
 				<span class="label">${this.label}</span>
-				<span class="value">${this.shownState(this.text())}</span>
+				<span class="value">${this.text()}</span>
+				${this.#reason() ? html`<span class="state">${this.#reason()}</span>` : nothing}
 			</div>`
 		);
 	}

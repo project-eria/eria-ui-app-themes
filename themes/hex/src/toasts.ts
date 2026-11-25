@@ -1,5 +1,5 @@
 import { LitElement, css, html, nothing, unsafeCSS, messages as m, type WidgetErrorDetail } from '/_sdk/eria-widgets.js';
-import { HEX_CLIP } from './geometry';
+import { HEX_CLIP, HEX_SHAPE } from './geometry';
 
 type Failure = { id: number; label: string; detail: string; widget: Element };
 
@@ -59,6 +59,7 @@ export class HexToasts extends LitElement {
 			background: var(--eria-danger, Mark);
 			color: var(--eria-lit-ink, #11171c);
 			clip-path: ${unsafeCSS(HEX_CLIP)};
+			clip-path: ${unsafeCSS(HEX_SHAPE)};
 			font-weight: 700;
 			line-height: 1;
 		}

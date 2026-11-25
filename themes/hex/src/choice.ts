@@ -30,7 +30,7 @@ export class HexChoice extends HexDevice {
 		...HexDevice.styles,
 		petalStyles,
 		css`
-			.petal .on .frame polygon {
+			.petal .on .frame path {
 				fill: color-mix(in oklab, var(--cat) 18%, var(--eria-hex-surface, Canvas));
 				stroke: var(--cat);
 				stroke-width: 3px;
@@ -38,7 +38,7 @@ export class HexChoice extends HexDevice {
 			.petal .on .glyph {
 				color: var(--cat);
 			}
-			.center .frame polygon {
+			.center .frame path {
 				fill: color-mix(in oklab, var(--cat) 10%, var(--eria-hex-surface, Canvas));
 				stroke: var(--cat);
 				stroke-width: 3px;

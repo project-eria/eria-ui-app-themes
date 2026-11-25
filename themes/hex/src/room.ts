@@ -1,7 +1,7 @@
 import { LitElement, css, getLocale, html, nothing, svg, unsafeCSS, widget, type Notice, type PropertyValues, type ThemeElement } from '/_sdk/eria-widgets.js';
 import { backdropStyles } from './backdrop';
 import { hexFrame, hexStyles } from './base';
-import { HEX_CLIP } from './geometry';
+import { HEX_CLIP, HEX_SHAPE } from './geometry';
 import { t } from './i18n';
 import { NARROW } from './side';
 import './account';
@@ -133,7 +133,7 @@ export class HexRoom extends LitElement {
 				aspect-ratio: 100 / 115.47;
 				flex-shrink: 0;
 			}
-			.mini .frame polygon {
+			.mini .frame path {
 				stroke: var(--eria-nav, LinkText);
 				stroke-width: 2px;
 			}
@@ -184,7 +184,7 @@ export class HexRoom extends LitElement {
 			hex-account {
 				margin-inline-start: auto;
 			}
-			.mini:has(.hit:focus-visible) .frame polygon {
+			.mini:has(.hit:focus-visible) .frame path {
 				stroke: var(--eria-focus, Highlight);
 				stroke-width: calc(var(--eria-focus-width, 3px) * 1.5);
 			}
@@ -272,7 +272,7 @@ export class HexRoom extends LitElement {
 			.slot > .gone {
 				aspect-ratio: 100 / 115.47;
 			}
-			.gone .frame polygon {
+			.gone .frame path {
 				fill: none;
 				stroke-dasharray: 5 4;
 			}
@@ -297,6 +297,7 @@ export class HexRoom extends LitElement {
 				color: inherit;
 				font: inherit;
 				clip-path: ${unsafeCSS(HEX_CLIP)};
+				clip-path: ${unsafeCSS(HEX_SHAPE)};
 				cursor: pointer;
 			}
 			.free {
@@ -305,7 +306,7 @@ export class HexRoom extends LitElement {
 				inline-size: var(--eria-hex-size);
 				aspect-ratio: 100 / 115.47;
 			}
-			.free .frame polygon {
+			.free .frame path {
 				fill: none;
 				stroke: var(--eria-hex-edge, GrayText);
 				stroke-dasharray: 4 5;
@@ -321,9 +322,9 @@ export class HexRoom extends LitElement {
 			.moving {
 				pointer-events: none;
 			}
-			.slot:has(.pick[aria-pressed='true']) .frame polygon,
-			.slot:has(.pick:focus-visible) .frame polygon,
-			.free:focus-visible .frame polygon {
+			.slot:has(.pick[aria-pressed='true']) .frame path,
+			.slot:has(.pick:focus-visible) .frame path,
+			.free:focus-visible .frame path {
 				stroke: var(--eria-focus, Highlight);
 				stroke-width: calc(var(--eria-focus-width, 3px) * 1.5);
 				stroke-dasharray: none;

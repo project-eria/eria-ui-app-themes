@@ -48,12 +48,12 @@ export class HexAccount extends LitElement {
 				aspect-ratio: 100 / 115.47;
 				flex-shrink: 0;
 			}
-			.mini .frame polygon {
+			.mini .frame path {
 				stroke: var(--eria-accent, LinkText);
 				stroke-width: 2px;
 				fill: color-mix(in oklab, var(--eria-accent, LinkText) 14%, var(--eria-hex-surface, Canvas));
 			}
-			.guest .mini .frame polygon {
+			.guest .mini .frame path {
 				stroke: var(--eria-hex-edge, GrayText);
 				stroke-dasharray: 4 4;
 				fill: var(--eria-hex-surface, Canvas);
@@ -73,7 +73,7 @@ export class HexAccount extends LitElement {
 			button:focus-visible {
 				outline: none;
 			}
-			button:focus-visible .mini .frame polygon {
+			button:focus-visible .mini .frame path {
 				stroke: var(--eria-focus, Highlight);
 				stroke-width: calc(var(--eria-focus-width, 3px) * 1.5);
 				stroke-dasharray: none;
@@ -90,7 +90,7 @@ export class HexAccount extends LitElement {
 				color: var(--eria-muted, GrayText);
 			}
 			@media (forced-colors: active) {
-				.mini .frame polygon {
+				.mini .frame path {
 					stroke: ButtonText;
 				}
 			}

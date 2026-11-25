@@ -36,6 +36,12 @@ export class HexShutter extends HexDevice {
 		return undefined;
 	}
 
+	protected signal() {
+		const p = this.#position();
+		if (!this.online || p === undefined) return undefined;
+		return p <= 0 ? 'closed' : p >= 100 ? 'open' : 'mid';
+	}
+
 	#state(): string {
 		if (!this.online) return t('offline');
 		const p = this.#position();

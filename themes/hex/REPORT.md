@@ -111,3 +111,34 @@ The former Hex panels (`hex-add`, `hex-settings`, `hex-pages`) and their checks 
   | « Pause » pressed | #11171c | #ff6fa8 | 6.96:1 | 4.5:1 | ✅ |
 - [ ] **Not checked:** axe on the stories, VoiceOver, the Tauri window with a real camera (eria-dummy cannot show its devices at the moment: its server gets 401 from the nodes).
 
+
+## Dark cockpit, « Signaler », rounded corners (0.10.0, 2026-11-25)
+The category colours are gone ([DESIGN.md](DESIGN.md)): the aspect of each state is set per
+element (Neutre, Actif in a swatch, Attention in orange); navigation in the cells' neutral;
+corners rounded by 8 %. A lit cell mixes 16 % of its colour into the surface, as before.
+- [x] **Behaviour in Storybook** (« Hex/Hexagones/Signaler », Chromium, 2026-11-25): a light on is yellow by default, « Neutre » keeps it plain while the room page still gets `data-lit`; « Attention » draws the orange outline, the « ! » in its notch and the reason, which is in the control's name (« Alarme Alarme coupée »); toggling gives the other state's aspect; a value above its threshold keeps its value and adds the reason; read-only + attention shows both notches. Nest « Connecté »: only the light on is coloured. Camera: neutral at rest, orange on a detection.
+- [x] **Contrast** (WCAG formula, surface #161e30, backdrop's lightest point #27314a):
+  | Pair | Foreground | Background | Ratio | Floor | Result |
+  | :--- | :--- | :--- | ---: | ---: | :--- |
+  | Attention (orange) on surface | #ff9440 | #161e30 | 7.57:1 | 3:1 | ✅ |
+  | Attention (orange) on background | #ff9440 | #27314a | 5.89:1 | 3:1 | ✅ |
+  | Notice « Attention » word on the panel | #ff9440 | #161e30 | 7.57:1 | 4.5:1 | ✅ |
+  | Actif white on surface / background | #e8eef2 | #161e30 / #27314a | 14.21 / 11.05:1 | 3:1 | ✅ |
+  | Actif yellow on surface / background | #f5d04c | #161e30 / #27314a | 11.10 / 8.62:1 | 3:1 | ✅ |
+  | Actif blue on surface / background | #5aa9ff | #161e30 / #27314a | 6.78 / 5.27:1 | 3:1 | ✅ |
+  | Actif violet on surface / background | #c49bff | #161e30 / #27314a | 7.51 / 5.84:1 | 3:1 | ✅ |
+  | Actif green on surface / background | #a3e05a | #161e30 / #27314a | 10.59 / 8.23:1 | 3:1 | ✅ |
+  | Actif cyan on surface / background | #3fd9d0 | #161e30 / #27314a | 9.54 / 7.42:1 | 3:1 | ✅ |
+  | Text / secondary on a white lit cell | #e8eef2 / #a8b3bb | #323b4c | 9.67 / 5.30:1 | 4.5:1 | ✅ |
+  | Text / secondary on a yellow lit cell | #e8eef2 / #a8b3bb | #34383b | 10.13 / 5.55:1 | 4.5:1 | ✅ |
+  | Text / secondary on a blue lit cell | #e8eef2 / #a8b3bb | #21324d | 11.09 / 6.08:1 | 4.5:1 | ✅ |
+  | Text / secondary on a violet lit cell | #e8eef2 / #a8b3bb | #2e304d | 10.91 / 5.97:1 | 4.5:1 | ✅ |
+  | Text / secondary on a green lit cell | #e8eef2 / #a8b3bb | #283a3b | 10.23 / 5.60:1 | 4.5:1 | ✅ |
+  | Text / secondary on a cyan lit cell | #e8eef2 / #a8b3bb | #1f3847 | 10.46 / 5.73:1 | 4.5:1 | ✅ |
+  | Text / reason on an attention cell | #e8eef2 / #e8eef2 | #373138 | 10.85:1 | 4.5:1 | ✅ |
+  | Detection tag | #11171c | #ff9440 | 8.22:1 | 4.5:1 | ✅ |
+  | Navigation outline on surface / background | #7d8bab | #161e30 / #27314a | 4.87 / 3.79:1 | 3:1 | ✅ |
+  | Text on the current page's navigation cell | #e8eef2 | #232c40 | 11.98:1 | 4.5:1 | ✅ |
+  | Primary button text in the panels (accent = muted grey) | #0b0f1a | #a8b3bb | 8.96:1 | 4.5:1 | ✅ |
+- [x] **Axe-Core** on « Hex/Hexagones/Signaler » (wcag2a/aa, wcag21a/aa, wcag22aa, 2026-11-25): **0 violations**.
+- [ ] **Not checked:** the « Signaler » fields in the app's settings panel and their preview, VoiceOver, the Tauri window (eria-dummy); `shape()` in the WebKitGTK of the Linux terminals (the sharp polygon is the fallback).

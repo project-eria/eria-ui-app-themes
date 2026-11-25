@@ -47,6 +47,10 @@ export class HexLight extends HexDevice {
 		return typeof b === 'number' ? Math.round(b) : undefined;
 	}
 
+	protected signal() {
+		return this.online && typeof this.values.on === 'boolean' ? (this.values.on ? 'on' : 'off') : undefined;
+	}
+
 	#state(): string {
 		if (!this.online) return t('offline');
 		const on = this.values.on;

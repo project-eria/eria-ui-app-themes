@@ -151,7 +151,7 @@ export class HexNotices extends LitElement {
 			color: var(--eria-muted, GrayText);
 		}
 		.ic-warn {
-			color: var(--eria-admin, var(--eria-lit, CanvasText));
+			color: var(--eria-warn, CanvasText);
 		}
 		.ic-alert {
 			color: var(--eria-danger, CanvasText);
@@ -256,8 +256,8 @@ export class HexNotices extends LitElement {
 			color: var(--eria-muted, GrayText);
 		}
 		li.warning .mark {
-			border-color: var(--eria-admin, var(--eria-lit, CanvasText));
-			color: var(--eria-admin, var(--eria-lit, CanvasText));
+			border-color: var(--eria-warn, CanvasText);
+			color: var(--eria-warn, CanvasText);
 		}
 		li.alert .mark {
 			border-color: var(--eria-danger, CanvasText);
@@ -274,7 +274,7 @@ export class HexNotices extends LitElement {
 			font-weight: 700;
 		}
 		li.warning .sev {
-			color: var(--eria-admin, var(--eria-lit, CanvasText));
+			color: var(--eria-warn, CanvasText);
 		}
 		li.alert .sev {
 			color: var(--eria-danger, CanvasText);

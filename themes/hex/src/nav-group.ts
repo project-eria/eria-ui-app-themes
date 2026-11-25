@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, svg } from '/_sdk/eria-widgets.js';
 import { hexFrame, hexStyles } from './base';
-import { HEX_POINTS, HEX_VIEWBOX } from './geometry';
+import { HEX_PATH, HEX_VIEWBOX } from './geometry';
 import { flowerPlace, petalOffset, petalStyles } from './petals';
 import { t } from './i18n';
 
@@ -28,7 +28,7 @@ export class HexNavGroup extends LitElement {
 		hexStyles,
 		petalStyles,
 		css`
-			.nav .frame polygon {
+			.nav .frame path {
 				stroke: var(--eria-nav, LinkText);
 				stroke-width: 2px;
 			}
@@ -42,12 +42,12 @@ export class HexNavGroup extends LitElement {
 			.nav .glyph {
 				color: var(--eria-nav, LinkText);
 			}
-			.open .frame polygon:not(.inner) {
+			.open .frame path:not(.inner) {
 				fill: color-mix(in oklab, var(--eria-nav, LinkText) 14%, var(--eria-hex-surface, Canvas));
 				stroke-width: 3px;
 			}
 
-			.center .frame polygon {
+			.center .frame path {
 				fill: color-mix(in oklab, var(--eria-nav, LinkText) 14%, var(--eria-hex-surface, Canvas));
 				stroke: var(--eria-nav, LinkText);
 				stroke-width: 3px;
@@ -56,8 +56,8 @@ export class HexNavGroup extends LitElement {
 				color: var(--eria-nav, LinkText);
 			}
 			@media (forced-colors: active) {
-				.nav .frame polygon,
-				.center .frame polygon {
+				.nav .frame path,
+				.center .frame path {
 					stroke: LinkText;
 				}
 				dialog::backdrop {
@@ -138,7 +138,7 @@ export class HexNavGroup extends LitElement {
 
 	#frame() {
 		return html`<svg class="frame" viewBox=${HEX_VIEWBOX} preserveAspectRatio="none" aria-hidden="true">
-			${svg`<polygon points=${HEX_POINTS} /><polygon class="inner" points=${HEX_POINTS} transform="translate(50 57.735) scale(.8) translate(-50 -57.735)" />`}
+			${svg`<path d=${HEX_PATH} /><path class="inner" d=${HEX_PATH} transform="translate(50 57.735) scale(.8) translate(-50 -57.735)" />`}
 		</svg>`;
 	}
 

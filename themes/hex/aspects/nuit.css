@@ -23,7 +23,8 @@ hex-nest,
 	--eria-focus: #7fb0ff;
 	--eria-focus-width: 3px;
 	--eria-danger: #ff9b9b;
-	--eria-lit: #f5be4f;
+	/* Dark cockpit (DESIGN.md): no colour by default; lit = the element's Actif colour. */
+	--eria-lit: var(--eria-ink);
 	--eria-lit-ink: #11171c;
 	--eria-radius: 0.625rem;
 	--eria-font: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
@@ -34,19 +35,30 @@ hex-nest,
 	--eria-hex-edge: var(--eria-line);
 	--eria-hex-edge-ro: color-mix(in oklab, var(--eria-line), var(--eria-ink) 20%);
 
-	/* Navigation keeps one fixed color; commands take their category's. */
-	--eria-nav: #3fd9d0;
-	--eria-accent: #3fd9d0;
-	--eria-cat-light: #f5d04c;
-	--eria-cat-heat: #ff6b5b;
-	--eria-cat-air: #5aa9ff;
-	--eria-cat-open: #c49bff;
-	--eria-cat-secu: #ff6fa8;
-	--eria-cat-energy: #a3e05a;
-	--eria-cat-mood: #d9dee5;
+	/* Dark cockpit (DESIGN.md): navigation in the cells' neutral, accents in the muted grey. */
+	--eria-nav: var(--eria-line);
+	--eria-accent: var(--eria-muted);
+	/* Attention (orange, hue 26°: away from the yellow swatch and the red of alerts). */
+	--eria-warn: #ff9440;
+	/* Actif swatches of « Signaler »: none in the orange–red–pink range, all ≥ 3:1 (REPORT.md). */
+	--eria-active-white: var(--eria-ink);
+	--eria-active-yellow: #f5d04c;
+	--eria-active-blue: #5aa9ff;
+	--eria-active-violet: #c49bff;
+	--eria-active-green: #a3e05a;
+	--eria-active-cyan: #3fd9d0;
+	/* Default Actif colour of a device whose option is left as is: yellow for lights, white otherwise. */
+	--eria-cat-light: var(--eria-active-yellow);
+	--eria-cat-heat: var(--eria-ink);
+	--eria-cat-air: var(--eria-ink);
+	--eria-cat-open: var(--eria-ink);
+	--eria-cat-secu: var(--eria-ink);
+	--eria-cat-energy: var(--eria-ink);
+	--eria-cat-mood: var(--eria-ink);
 
-	--eria-hex-glow: drop-shadow(0 0 0.55rem color-mix(in oklab, var(--cat, currentColor) 55%, transparent));
-	--eria-hex-glow-strong: drop-shadow(0 0 1.1rem color-mix(in oklab, var(--cat, currentColor) 80%, transparent));
+	/* No glow for a normal state: halos are for alerts only (failed command below). */
+	--eria-hex-glow: none;
+	--eria-hex-glow-strong: none;
 	--eria-hex-backdrop: radial-gradient(ellipse 55% 50% at 50% 50%, rgb(130 160 230 / 0.2), rgb(130 160 230 / 0) 70%),
 		radial-gradient(ellipse 45% 40% at 12% 95%, rgb(245 190 79 / 0.07), rgb(245 190 79 / 0) 70%),
 		linear-gradient(160deg, #27314a 0%, #171d2e 42%, #0b0f1a 100%);

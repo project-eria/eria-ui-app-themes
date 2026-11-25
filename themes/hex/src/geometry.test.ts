@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEX_RATIO, axialToPixel, fit, petalCells, place, ring, ringOf, spiral } from './geometry';
+import { HEX_RATIO, axialToPixel, roundedPath, roundedShape, fit, petalCells, place, ring, ringOf, spiral } from './geometry';
 
 describe('hex geometry', () => {
 	it('uses the pointy-top ratio', () => {
@@ -82,5 +82,19 @@ describe('double cells', () => {
 		expect(used).not.toContain(`${q},${r}`);
 		expect(used).not.toContain(`${q + 1},${r}`);
 		expect([`${q},${r}`, `${q + 1},${r}`]).not.toContain('0,0');
+	});
+});
+
+describe('rounded corners', () => {
+	it('starts after the first corner and curves through each vertex', () => {
+		expect(roundedPath('0,0 10,0 10,10', 2)).toBe('M2,0 L8,0 Q10,0 10,2 L10,8 Q10,10 8.59,8.59 L1.41,1.41 Q0,0 2,0 Z');
+	});
+	it('caps the radius at half the shortest edge', () => {
+		expect(roundedPath('0,0 4,0 4,4 0,4', 10)).toBe('M2,0 L2,0 Q4,0 4,2 L4,2 Q4,4 2,4 L2,4 Q0,4 0,2 L0,2 Q0,0 2,0 Z');
+	});
+	it('gives the same outline as a CSS shape, in % of the box', () => {
+		expect(roundedShape('0,0 10,0 10,20', 2, 10, 20)).toBe(
+			'shape(from 20% 0%, line to 80% 0%, curve to 100% 10% with 100% 0%, line to 100% 90%, curve to 91.06% 91.06% with 100% 100%, line to 8.94% 8.94%, curve to 20% 0% with 0% 0%, close)'
+		);
 	});
 });

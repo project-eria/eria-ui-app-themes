@@ -4,7 +4,7 @@
 // focus kept inside, Esc closes, focus back on the "Details" button
 // (A11Y-DECISIONS, details overlay); first focus on the heading.
 import { css, html, nothing, svg, type TemplateResult } from '/_sdk/eria-widgets.js';
-import { HEX_POINTS, HEX_VIEWBOX } from './geometry';
+import { HEX_PATH, HEX_VIEWBOX } from './geometry';
 import { t } from './i18n';
 
 export interface Readout {
@@ -49,8 +49,8 @@ export function detailDialog(
 					<circle class="dot" cx="100" cy="2" r="2" />
 				</svg>
 				<svg class="big" viewBox=${HEX_VIEWBOX} aria-hidden="true">
-					${svg`<polygon class="bg" points=${HEX_POINTS} />
-						<polygon class="lvl" points=${HEX_POINTS} pathLength="100" style="stroke-dasharray:${level} 100" />`}
+					${svg`<path class="bg" d=${HEX_PATH} />
+						<path class="lvl" d=${HEX_PATH} pathLength="100" style="stroke-dasharray:${level} 100" />`}
 				</svg>
 				<p class="readout">
 					<span class="cap">${readout.kicker}</span>
@@ -114,7 +114,7 @@ export function hexChoices(items: (Command & { text: string; pressed: boolean })
 		${items.map(
 			(i) =>
 				html`<button class="hexbtn" aria-label=${i.label} aria-pressed=${String(i.pressed)} ?disabled=${disabled} @click=${i.run}>
-					<svg viewBox=${HEX_VIEWBOX} aria-hidden="true">${svg`<polygon points=${HEX_POINTS} />`}</svg>
+					<svg viewBox=${HEX_VIEWBOX} aria-hidden="true">${svg`<path d=${HEX_PATH} />`}</svg>
 					<span aria-hidden="true">${i.text}</span>
 				</button>`
 		)}
@@ -212,7 +212,7 @@ export const detailStyles = css`
 		inline-size: 100%;
 		block-size: 100%;
 	}
-	.big polygon {
+	.big path {
 		stroke-linejoin: round;
 	}
 	.big .bg {
@@ -407,13 +407,13 @@ export const detailStyles = css`
 		block-size: 100%;
 		overflow: visible;
 	}
-	.hexbtn polygon {
+	.hexbtn path {
 		fill: var(--eria-hex-surface, Canvas);
 		stroke: var(--eria-hex-edge, GrayText);
 		stroke-width: 2px;
 		vector-effect: non-scaling-stroke;
 	}
-	.hexbtn[aria-pressed='true'] polygon {
+	.hexbtn[aria-pressed='true'] path {
 		fill: color-mix(in oklab, var(--cat) 18%, var(--eria-hex-surface, Canvas));
 		stroke: var(--cat);
 		stroke-width: 3px;
@@ -421,7 +421,7 @@ export const detailStyles = css`
 	.hexbtn span {
 		position: relative;
 	}
-	.hexbtn:focus-visible polygon {
+	.hexbtn:focus-visible path {
 		stroke: var(--eria-focus, Highlight);
 		stroke-width: calc(var(--eria-focus-width, 3px) * 1.5);
 	}
@@ -467,7 +467,7 @@ export const detailStyles = css`
 	}
 	@media (forced-colors: active) {
 		.big .lvl,
-		.hexbtn[aria-pressed='true'] polygon,
+		.hexbtn[aria-pressed='true'] path,
 		.tg[aria-checked='true'] .knob i {
 			stroke: Highlight;
 			background: Highlight;

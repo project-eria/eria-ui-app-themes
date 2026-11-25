@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues, widget, type ThemeElement, type Notice } from '/_sdk/eria-widgets.js';
 import { hexFrame, hexStyles } from './base';
 import { backdropStyles } from './backdrop';
-import { HEX_CLIP, HEX_RATIO, axialToPixel, coveredCells, fit, place, ringOf, ringsOf, spiral, type Cell } from './geometry';
+import { HEX_CLIP, HEX_SHAPE, HEX_RATIO, axialToPixel, coveredCells, fit, place, ringOf, ringsOf, spiral, type Cell } from './geometry';
 import { t } from './i18n';
 import './account';
 import './logo';
@@ -80,7 +80,7 @@ export class HexNest extends LitElement {
 				inline-size: var(--size);
 				aspect-ratio: 100 / 115.47;
 			}
-			.gone .frame polygon {
+			.gone .frame path {
 				fill: none;
 				stroke-dasharray: 5 4;
 			}
@@ -100,6 +100,7 @@ export class HexNest extends LitElement {
 				color: inherit;
 				font: inherit;
 				clip-path: ${unsafeCSS(HEX_CLIP)};
+				clip-path: ${unsafeCSS(HEX_SHAPE)};
 				cursor: pointer;
 			}
 			.free {
@@ -107,7 +108,7 @@ export class HexNest extends LitElement {
 				aspect-ratio: 100 / 115.47;
 				position: relative;
 			}
-			.free .frame polygon {
+			.free .frame path {
 				fill: none;
 				stroke: var(--eria-hex-edge, GrayText);
 				stroke-dasharray: 4 5;
@@ -120,9 +121,9 @@ export class HexNest extends LitElement {
 				font-size: 1.5rem;
 				color: var(--eria-muted, GrayText);
 			}
-			.slot:has(.pick[aria-pressed='true']) .frame polygon,
-			.slot:has(.pick:focus-visible) .frame polygon,
-			.slot:has(.free:focus-visible) .frame polygon {
+			.slot:has(.pick[aria-pressed='true']) .frame path,
+			.slot:has(.pick:focus-visible) .frame path,
+			.slot:has(.free:focus-visible) .frame path {
 				stroke: var(--eria-focus, Highlight);
 				stroke-width: calc(var(--eria-focus-width, 3px) * 1.5);
 				stroke-dasharray: none;
@@ -224,7 +225,7 @@ export class HexNest extends LitElement {
 				}
 			}
 			@media (forced-colors: active) {
-				.free .frame polygon {
+				.free .frame path {
 					stroke: CanvasText;
 				}
 			}

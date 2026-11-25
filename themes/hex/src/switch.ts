@@ -30,6 +30,11 @@ export class HexSwitch extends HexDevice {
 		else this.act(this.action);
 	}
 
+	protected signal() {
+		const value = this.values[this.property ?? 'on'];
+		return this.online && typeof value === 'boolean' ? (value ? 'on' : 'off') : undefined;
+	}
+
 	#state(value: unknown): string {
 		if (!this.online) return t('offline');
 		if (typeof value !== 'boolean') return m.no_value();

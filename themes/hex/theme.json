@@ -1,7 +1,7 @@
 {
 	"id": "hex",
 	"name": "Hex",
-	"version": "0.9.0",
+	"version": "0.10.0",
 	"sdk": 3,
 	"entry": "index.js",
 	"login": "login.css",
@@ -20,7 +20,7 @@
 			"name": { "fr": "Lumière", "en": "Light" },
 			"description": { "fr": "Allume et éteint d’un geste ; luminosité dans le détail.", "en": "On and off in one tap; brightness in the detail." },
 			"accepts": [{ "service": "LightBasic" }, { "service": "LightDimmer" }],
-			"options": ["category", "icon"],
+			"options": ["icon", "signalOn", "signalOff", "reason"],
 			"formats": ["hex"]
 		},
 		{
@@ -28,7 +28,7 @@
 			"name": { "fr": "Volet", "en": "Shutter" },
 			"description": { "fr": "Ouvre et ferme ; position dans le détail.", "en": "Opens and closes; position in the detail." },
 			"accepts": [{ "service": "ShutterBasic" }, { "service": "ShutterPosition" }],
-			"options": ["category", "icon"],
+			"options": ["icon", "signalOpen", "signalMid", "signalClosed", "reason"],
 			"formats": ["hex"]
 		},
 		{
@@ -36,7 +36,7 @@
 			"name": { "fr": "Caméra", "en": "Camera" },
 			"description": { "fr": "Image en direct sur deux cases, plein écran au toucher.", "en": "Live image on two cells, full screen on tap." },
 			"accepts": [{ "service": "Camera" }],
-			"options": ["category"],
+			"options": [],
 			"formats": ["hex"]
 		},
 		{
@@ -44,7 +44,7 @@
 			"name": { "fr": "Choix", "en": "Choice" },
 			"description": { "fr": "Une valeur parmi une liste, en pétales.", "en": "One value among a list, as petals." },
 			"accepts": [{ "choice": true }],
-			"options": ["category", "icon"],
+			"options": ["icon"],
 			"formats": ["hex"]
 		},
 		{
@@ -52,7 +52,7 @@
 			"name": { "fr": "Interrupteur", "en": "Switch" },
 			"description": { "fr": "Marche / arrêt d’un geste.", "en": "On / off in one tap." },
 			"accepts": [{ "property": "boolean" }],
-			"options": ["category", "icon"],
+			"options": ["icon", "signalOn", "signalOff", "reason"],
 			"formats": ["hex"]
 		},
 		{
@@ -60,7 +60,7 @@
 			"name": { "fr": "Réglage", "en": "Setting" },
 			"description": { "fr": "La valeur ; curseur ou champ dans le détail.", "en": "The value; slider or field in the detail." },
 			"accepts": [{ "property": "number", "writable": true }, { "property": "integer", "writable": true }],
-			"options": ["category", "icon"],
+			"options": ["icon", "threshold", "signalAbove", "signalBelow", "reason"],
 			"formats": ["hex"]
 		},
 		{
@@ -68,7 +68,7 @@
 			"name": { "fr": "Valeur", "en": "Value" },
 			"description": { "fr": "La valeur et son unité, en lecture.", "en": "The value and its unit, read only." },
 			"accepts": [{ "property": "*" }],
-			"options": ["category", "icon"],
+			"options": ["icon", "threshold", "signalAbove", "signalBelow", "reason"],
 			"formats": ["hex"]
 		},
 		{
@@ -76,7 +76,7 @@
 			"name": { "fr": "Bouton", "en": "Button" },
 			"description": { "fr": "Lance l’action d’un geste.", "en": "Runs the action in one tap." },
 			"accepts": [{ "action": true }],
-			"options": ["category", "icon"],
+			"options": ["icon"],
 			"formats": ["hex"]
 		},
 		{ "tag": "hex-nav", "name": { "fr": "Lien", "en": "Link" }, "accepts": [{ "app": "navigation" }], "formats": ["hex"] },
@@ -116,21 +116,581 @@
 					{ "value": "volet", "label": { "fr": "Volet fermé", "en": "Shutter closed" } }
 				]
 			},
-			"category": {
+			"icon": { "default": "", "label": { "fr": "Icône", "en": "Icon" }, "kind": "icon" },
+			"signalOn": {
 				"default": "",
-				"label": { "fr": "Couleur (catégorie)", "en": "Color (category)" },
+				"label": {
+					"fr": "Signaler · allumé, en marche",
+					"en": "Signal · on"
+				},
 				"choices": [
-					{ "value": "", "label": { "fr": "Selon l'appareil", "en": "From the device" } },
-					{ "value": "light", "label": { "fr": "Lumière", "en": "Light" }, "swatch": "var(--eria-cat-light)" },
-					{ "value": "heat", "label": { "fr": "Chauffage", "en": "Heating" }, "swatch": "var(--eria-cat-heat)" },
-					{ "value": "air", "label": { "fr": "Air", "en": "Air" }, "swatch": "var(--eria-cat-air)" },
-					{ "value": "open", "label": { "fr": "Ouvrants", "en": "Openings" }, "swatch": "var(--eria-cat-open)" },
-					{ "value": "secu", "label": { "fr": "Sécurité", "en": "Security" }, "swatch": "var(--eria-cat-secu)" },
-					{ "value": "energy", "label": { "fr": "Énergie", "en": "Energy" }, "swatch": "var(--eria-cat-energy)" },
-					{ "value": "mood", "label": { "fr": "Ambiance", "en": "Mood" }, "swatch": "var(--eria-cat-mood)" }
+					{
+						"value": "",
+						"label": {
+							"fr": "Par défaut",
+							"en": "Default"
+						}
+					},
+					{
+						"value": "neutral",
+						"label": {
+							"fr": "Neutre",
+							"en": "Neutral"
+						},
+						"swatch": "var(--eria-line)"
+					},
+					{
+						"value": "white",
+						"label": {
+							"fr": "Actif · blanc",
+							"en": "Active · white"
+						},
+						"swatch": "var(--eria-active-white)"
+					},
+					{
+						"value": "yellow",
+						"label": {
+							"fr": "Actif · jaune",
+							"en": "Active · yellow"
+						},
+						"swatch": "var(--eria-active-yellow)"
+					},
+					{
+						"value": "blue",
+						"label": {
+							"fr": "Actif · bleu",
+							"en": "Active · blue"
+						},
+						"swatch": "var(--eria-active-blue)"
+					},
+					{
+						"value": "violet",
+						"label": {
+							"fr": "Actif · violet",
+							"en": "Active · violet"
+						},
+						"swatch": "var(--eria-active-violet)"
+					},
+					{
+						"value": "green",
+						"label": {
+							"fr": "Actif · vert",
+							"en": "Active · green"
+						},
+						"swatch": "var(--eria-active-green)"
+					},
+					{
+						"value": "cyan",
+						"label": {
+							"fr": "Actif · cyan",
+							"en": "Active · cyan"
+						},
+						"swatch": "var(--eria-active-cyan)"
+					},
+					{
+						"value": "attention",
+						"label": {
+							"fr": "Attention (orange)",
+							"en": "Attention (orange)"
+						},
+						"swatch": "var(--eria-warn)"
+					}
 				]
 			},
-			"icon": { "default": "", "label": { "fr": "Icône", "en": "Icon" }, "kind": "icon" }
+			"signalOff": {
+				"default": "",
+				"label": {
+					"fr": "Signaler · éteint, à l’arrêt",
+					"en": "Signal · off"
+				},
+				"choices": [
+					{
+						"value": "",
+						"label": {
+							"fr": "Par défaut",
+							"en": "Default"
+						}
+					},
+					{
+						"value": "neutral",
+						"label": {
+							"fr": "Neutre",
+							"en": "Neutral"
+						},
+						"swatch": "var(--eria-line)"
+					},
+					{
+						"value": "white",
+						"label": {
+							"fr": "Actif · blanc",
+							"en": "Active · white"
+						},
+						"swatch": "var(--eria-active-white)"
+					},
+					{
+						"value": "yellow",
+						"label": {
+							"fr": "Actif · jaune",
+							"en": "Active · yellow"
+						},
+						"swatch": "var(--eria-active-yellow)"
+					},
+					{
+						"value": "blue",
+						"label": {
+							"fr": "Actif · bleu",
+							"en": "Active · blue"
+						},
+						"swatch": "var(--eria-active-blue)"
+					},
+					{
+						"value": "violet",
+						"label": {
+							"fr": "Actif · violet",
+							"en": "Active · violet"
+						},
+						"swatch": "var(--eria-active-violet)"
+					},
+					{
+						"value": "green",
+						"label": {
+							"fr": "Actif · vert",
+							"en": "Active · green"
+						},
+						"swatch": "var(--eria-active-green)"
+					},
+					{
+						"value": "cyan",
+						"label": {
+							"fr": "Actif · cyan",
+							"en": "Active · cyan"
+						},
+						"swatch": "var(--eria-active-cyan)"
+					},
+					{
+						"value": "attention",
+						"label": {
+							"fr": "Attention (orange)",
+							"en": "Attention (orange)"
+						},
+						"swatch": "var(--eria-warn)"
+					}
+				]
+			},
+			"signalOpen": {
+				"default": "",
+				"label": {
+					"fr": "Signaler · ouvert",
+					"en": "Signal · open"
+				},
+				"choices": [
+					{
+						"value": "",
+						"label": {
+							"fr": "Par défaut",
+							"en": "Default"
+						}
+					},
+					{
+						"value": "neutral",
+						"label": {
+							"fr": "Neutre",
+							"en": "Neutral"
+						},
+						"swatch": "var(--eria-line)"
+					},
+					{
+						"value": "white",
+						"label": {
+							"fr": "Actif · blanc",
+							"en": "Active · white"
+						},
+						"swatch": "var(--eria-active-white)"
+					},
+					{
+						"value": "yellow",
+						"label": {
+							"fr": "Actif · jaune",
+							"en": "Active · yellow"
+						},
+						"swatch": "var(--eria-active-yellow)"
+					},
+					{
+						"value": "blue",
+						"label": {
+							"fr": "Actif · bleu",
+							"en": "Active · blue"
+						},
+						"swatch": "var(--eria-active-blue)"
+					},
+					{
+						"value": "violet",
+						"label": {
+							"fr": "Actif · violet",
+							"en": "Active · violet"
+						},
+						"swatch": "var(--eria-active-violet)"
+					},
+					{
+						"value": "green",
+						"label": {
+							"fr": "Actif · vert",
+							"en": "Active · green"
+						},
+						"swatch": "var(--eria-active-green)"
+					},
+					{
+						"value": "cyan",
+						"label": {
+							"fr": "Actif · cyan",
+							"en": "Active · cyan"
+						},
+						"swatch": "var(--eria-active-cyan)"
+					},
+					{
+						"value": "attention",
+						"label": {
+							"fr": "Attention (orange)",
+							"en": "Attention (orange)"
+						},
+						"swatch": "var(--eria-warn)"
+					}
+				]
+			},
+			"signalMid": {
+				"default": "",
+				"label": {
+					"fr": "Signaler · entrouvert",
+					"en": "Signal · partly open"
+				},
+				"choices": [
+					{
+						"value": "",
+						"label": {
+							"fr": "Par défaut",
+							"en": "Default"
+						}
+					},
+					{
+						"value": "neutral",
+						"label": {
+							"fr": "Neutre",
+							"en": "Neutral"
+						},
+						"swatch": "var(--eria-line)"
+					},
+					{
+						"value": "white",
+						"label": {
+							"fr": "Actif · blanc",
+							"en": "Active · white"
+						},
+						"swatch": "var(--eria-active-white)"
+					},
+					{
+						"value": "yellow",
+						"label": {
+							"fr": "Actif · jaune",
+							"en": "Active · yellow"
+						},
+						"swatch": "var(--eria-active-yellow)"
+					},
+					{
+						"value": "blue",
+						"label": {
+							"fr": "Actif · bleu",
+							"en": "Active · blue"
+						},
+						"swatch": "var(--eria-active-blue)"
+					},
+					{
+						"value": "violet",
+						"label": {
+							"fr": "Actif · violet",
+							"en": "Active · violet"
+						},
+						"swatch": "var(--eria-active-violet)"
+					},
+					{
+						"value": "green",
+						"label": {
+							"fr": "Actif · vert",
+							"en": "Active · green"
+						},
+						"swatch": "var(--eria-active-green)"
+					},
+					{
+						"value": "cyan",
+						"label": {
+							"fr": "Actif · cyan",
+							"en": "Active · cyan"
+						},
+						"swatch": "var(--eria-active-cyan)"
+					},
+					{
+						"value": "attention",
+						"label": {
+							"fr": "Attention (orange)",
+							"en": "Attention (orange)"
+						},
+						"swatch": "var(--eria-warn)"
+					}
+				]
+			},
+			"signalClosed": {
+				"default": "",
+				"label": {
+					"fr": "Signaler · fermé",
+					"en": "Signal · closed"
+				},
+				"choices": [
+					{
+						"value": "",
+						"label": {
+							"fr": "Par défaut",
+							"en": "Default"
+						}
+					},
+					{
+						"value": "neutral",
+						"label": {
+							"fr": "Neutre",
+							"en": "Neutral"
+						},
+						"swatch": "var(--eria-line)"
+					},
+					{
+						"value": "white",
+						"label": {
+							"fr": "Actif · blanc",
+							"en": "Active · white"
+						},
+						"swatch": "var(--eria-active-white)"
+					},
+					{
+						"value": "yellow",
+						"label": {
+							"fr": "Actif · jaune",
+							"en": "Active · yellow"
+						},
+						"swatch": "var(--eria-active-yellow)"
+					},
+					{
+						"value": "blue",
+						"label": {
+							"fr": "Actif · bleu",
+							"en": "Active · blue"
+						},
+						"swatch": "var(--eria-active-blue)"
+					},
+					{
+						"value": "violet",
+						"label": {
+							"fr": "Actif · violet",
+							"en": "Active · violet"
+						},
+						"swatch": "var(--eria-active-violet)"
+					},
+					{
+						"value": "green",
+						"label": {
+							"fr": "Actif · vert",
+							"en": "Active · green"
+						},
+						"swatch": "var(--eria-active-green)"
+					},
+					{
+						"value": "cyan",
+						"label": {
+							"fr": "Actif · cyan",
+							"en": "Active · cyan"
+						},
+						"swatch": "var(--eria-active-cyan)"
+					},
+					{
+						"value": "attention",
+						"label": {
+							"fr": "Attention (orange)",
+							"en": "Attention (orange)"
+						},
+						"swatch": "var(--eria-warn)"
+					}
+				]
+			},
+			"threshold": {
+				"default": "",
+				"label": {
+					"fr": "Seuil (nombre, pour Signaler)",
+					"en": "Threshold (number, for Signal)"
+				}
+			},
+			"signalAbove": {
+				"default": "",
+				"label": {
+					"fr": "Signaler · au-dessus du seuil",
+					"en": "Signal · above the threshold"
+				},
+				"choices": [
+					{
+						"value": "",
+						"label": {
+							"fr": "Par défaut",
+							"en": "Default"
+						}
+					},
+					{
+						"value": "neutral",
+						"label": {
+							"fr": "Neutre",
+							"en": "Neutral"
+						},
+						"swatch": "var(--eria-line)"
+					},
+					{
+						"value": "white",
+						"label": {
+							"fr": "Actif · blanc",
+							"en": "Active · white"
+						},
+						"swatch": "var(--eria-active-white)"
+					},
+					{
+						"value": "yellow",
+						"label": {
+							"fr": "Actif · jaune",
+							"en": "Active · yellow"
+						},
+						"swatch": "var(--eria-active-yellow)"
+					},
+					{
+						"value": "blue",
+						"label": {
+							"fr": "Actif · bleu",
+							"en": "Active · blue"
+						},
+						"swatch": "var(--eria-active-blue)"
+					},
+					{
+						"value": "violet",
+						"label": {
+							"fr": "Actif · violet",
+							"en": "Active · violet"
+						},
+						"swatch": "var(--eria-active-violet)"
+					},
+					{
+						"value": "green",
+						"label": {
+							"fr": "Actif · vert",
+							"en": "Active · green"
+						},
+						"swatch": "var(--eria-active-green)"
+					},
+					{
+						"value": "cyan",
+						"label": {
+							"fr": "Actif · cyan",
+							"en": "Active · cyan"
+						},
+						"swatch": "var(--eria-active-cyan)"
+					},
+					{
+						"value": "attention",
+						"label": {
+							"fr": "Attention (orange)",
+							"en": "Attention (orange)"
+						},
+						"swatch": "var(--eria-warn)"
+					}
+				]
+			},
+			"signalBelow": {
+				"default": "",
+				"label": {
+					"fr": "Signaler · au seuil ou en dessous",
+					"en": "Signal · at or below the threshold"
+				},
+				"choices": [
+					{
+						"value": "",
+						"label": {
+							"fr": "Par défaut",
+							"en": "Default"
+						}
+					},
+					{
+						"value": "neutral",
+						"label": {
+							"fr": "Neutre",
+							"en": "Neutral"
+						},
+						"swatch": "var(--eria-line)"
+					},
+					{
+						"value": "white",
+						"label": {
+							"fr": "Actif · blanc",
+							"en": "Active · white"
+						},
+						"swatch": "var(--eria-active-white)"
+					},
+					{
+						"value": "yellow",
+						"label": {
+							"fr": "Actif · jaune",
+							"en": "Active · yellow"
+						},
+						"swatch": "var(--eria-active-yellow)"
+					},
+					{
+						"value": "blue",
+						"label": {
+							"fr": "Actif · bleu",
+							"en": "Active · blue"
+						},
+						"swatch": "var(--eria-active-blue)"
+					},
+					{
+						"value": "violet",
+						"label": {
+							"fr": "Actif · violet",
+							"en": "Active · violet"
+						},
+						"swatch": "var(--eria-active-violet)"
+					},
+					{
+						"value": "green",
+						"label": {
+							"fr": "Actif · vert",
+							"en": "Active · green"
+						},
+						"swatch": "var(--eria-active-green)"
+					},
+					{
+						"value": "cyan",
+						"label": {
+							"fr": "Actif · cyan",
+							"en": "Active · cyan"
+						},
+						"swatch": "var(--eria-active-cyan)"
+					},
+					{
+						"value": "attention",
+						"label": {
+							"fr": "Attention (orange)",
+							"en": "Attention (orange)"
+						},
+						"swatch": "var(--eria-warn)"
+					}
+				]
+			},
+			"reason": {
+				"default": "",
+				"label": {
+					"fr": "Raison affichée en attention (ex. « Fenêtre ouverte »)",
+					"en": "Reason shown on attention (e.g. “Window open”)"
+				}
+			}
 		}
 	}
 }

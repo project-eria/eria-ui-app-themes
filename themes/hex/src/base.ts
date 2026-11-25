@@ -1,6 +1,6 @@
 import { css, html, nothing, svg, unsafeCSS, type PropertyValues, type TemplateResult, motion } from '/_sdk/eria-widgets.js';
 import { EriaWidget } from '/_sdk/eria-widgets.js';
-import { HEX_CLIP, HEX_POINTS, HEX_VIEWBOX } from './geometry';
+import { HEX_CLIP, HEX_PATH, HEX_SHAPE, HEX_VIEWBOX } from './geometry';
 import { m, t } from './i18n';
 import { detailStyles } from './detail';
 import './icon';
@@ -15,7 +15,7 @@ export type HexCategory = (typeof CATEGORIES)[number];
 /** Outline of a cell, drawn behind the control (the control is clipped to the same shape). */
 export const hexFrame = () =>
 	html`<svg class="frame" viewBox=${HEX_VIEWBOX} preserveAspectRatio="none" aria-hidden="true">
-		${svg`<polygon points=${HEX_POINTS} />`}
+		${svg`<path d=${HEX_PATH} />`}
 	</svg>`;
 
 /**
@@ -47,7 +47,7 @@ export const hexStyles = css`
 		overflow: visible;
 		pointer-events: none;
 	}
-	.frame polygon {
+	.frame path {
 		fill: var(--eria-hex-surface, Canvas);
 		stroke: var(--eria-hex-edge, GrayText);
 		stroke-width: 1.5px;
@@ -73,6 +73,7 @@ export const hexStyles = css`
 		justify-content: center;
 		gap: 0.15rem;
 		clip-path: ${unsafeCSS(HEX_CLIP)};
+		clip-path: ${unsafeCSS(HEX_SHAPE)};
 		cursor: pointer;
 		/* Replaced by the outline of the frame, below; transparent, so forced-colors mode shows it. */
 		outline: 2px solid transparent;
@@ -81,8 +82,8 @@ export const hexStyles = css`
 	.hit:disabled {
 		cursor: default;
 	}
-	.cell:has(.hit:enabled:hover):not(.lit) .frame polygon,
-	.cell:has(a.hit:hover) .frame polygon {
+	.cell:has(.hit:enabled:hover):not(.lit) .frame path,
+	.cell:has(a.hit:hover) .frame path {
 		fill: var(--eria-hex-surface-hover, Canvas);
 	}
 	.glyph {
@@ -102,11 +103,14 @@ export const hexStyles = css`
 		color: var(--eria-muted, GrayText);
 	}
 
-	/* Lit: category color on the outline, the icon and a light tint of the fill; text keeps the ink color. */
+	/*
+	 * Lit = the state's aspect is Actif or Attention (« Signaler », DESIGN.md): its colour (--cat,
+	 * set on the cell) on the outline, the icon and a light tint of the fill; text keeps the ink color.
+	 */
 	.lit .frame {
 		filter: var(--eria-hex-glow, none);
 	}
-	.lit .frame polygon {
+	.lit .frame path {
 		fill: color-mix(in oklab, var(--cat) 16%, var(--eria-hex-surface, Canvas));
 		stroke: var(--cat);
 		stroke-width: 3px;
@@ -116,11 +120,11 @@ export const hexStyles = css`
 	}
 
 	/* Read-only (guest): disabled without dimming, marked by a padlock and a darker cell. */
-	.ro .frame polygon {
+	.ro .frame path {
 		fill: var(--eria-hex-surface-ro, Canvas);
 		stroke: var(--eria-hex-edge-ro, GrayText);
 	}
-	.ro.lit .frame polygon {
+	.ro.lit .frame path {
 		fill: color-mix(in oklab, var(--cat) 12%, var(--eria-hex-surface-ro, Canvas));
 		stroke: var(--cat);
 	}
@@ -129,7 +133,7 @@ export const hexStyles = css`
 	:host([failed]) :is([part~='cell'], .center .cell) > .frame {
 		filter: var(--eria-hex-fail-glow, none);
 	}
-	:host([failed]) :is([part~='cell'], .center .cell) > .frame polygon {
+	:host([failed]) :is([part~='cell'], .center .cell) > .frame path {
 		fill: color-mix(in oklab, var(--eria-danger, Mark) 8%, var(--eria-hex-surface, Canvas));
 		stroke: var(--eria-danger, Mark);
 		stroke-width: 3px;
@@ -137,23 +141,34 @@ export const hexStyles = css`
 	:host([failed]) [part~='cell'] .state {
 		color: var(--eria-danger, Mark);
 	}
+	/* Attention (« Signaler »): orange (--cat), a « ! » in the top-right notch, the reason as its state. */
+	.warn .state {
+		color: var(--eria-ink, CanvasText);
+	}
+	.badge.warn {
+		color: var(--eria-warn, Mark);
+	}
 	/*
 	 * Signs in a notch of the outline (board « Badges Hex », A): the outline
 	 * breaks in the middle of a top flank and the sign sits in the break, so
 	 * nothing reaches the next cell. Padlock top left (read only), « ! » top
-	 * right (failed). The outline (HEX_POINTS) starts at the top vertex,
-	 * clockwise; its stroke doesn't scale, so the dashes are in the cell's
-	 * width (1 viewBox unit = 1cqi): flanks 56.36, sides 56.7, perimeter
-	 * 338.84; the break is a flank's middle 40 % (22.54).
+	 * right (failed). The outline (HEX_PATH, corners rounded by HEX_RADIUS 8)
+	 * starts just after the top vertex's curve, clockwise; its stroke doesn't
+	 * scale, so the dashes are in the cell's width (1 viewBox unit = 1cqi):
+	 * straight part of a flank 40.36, corner curve 14.6, perimeter 330.4; the
+	 * break is a flank's middle 40 % (22.54): 8.91 to 31.45 on the first flank,
+	 * 284.35 to 306.89 on the last one.
 	 */
-	.ro > .frame polygon {
-		stroke-dasharray: 299.39cqi 22.54cqi 16.91cqi;
+	.ro > .frame path {
+		stroke-dasharray: 284.35cqi 22.54cqi 23.51cqi;
 	}
-	:host([failed]) [part~='cell'] > .frame polygon {
-		stroke-dasharray: 16.91cqi 22.54cqi 299.39cqi;
+	:host([failed]) [part~='cell'] > .frame path,
+	.warn > .frame path {
+		stroke-dasharray: 8.91cqi 22.54cqi 298.95cqi;
 	}
-	:host([failed]) .ro > .frame polygon {
-		stroke-dasharray: 16.91cqi 22.54cqi 259.94cqi 22.54cqi 16.91cqi;
+	:host([failed]) .ro > .frame path,
+	.ro.warn > .frame path {
+		stroke-dasharray: 8.91cqi 22.54cqi 252.9cqi 22.54cqi 23.51cqi;
 	}
 	.badge {
 		position: absolute;
@@ -219,7 +234,7 @@ export const hexStyles = css`
 		white-space: nowrap;
 	}
 
-	.cell:has(.hit:focus-visible) .frame polygon {
+	.cell:has(.hit:focus-visible) .frame path {
 		stroke: var(--eria-focus, Highlight);
 		stroke-width: calc(var(--eria-focus-width, 3px) * 1.5);
 	}
@@ -241,7 +256,7 @@ export const hexStyles = css`
 		.frame {
 			transition: filter calc(0.3s * var(--eria-motion-time, 1)) ease;
 		}
-		.frame polygon {
+		.frame path {
 			transition:
 				fill calc(0.3s * var(--eria-motion-time, 1)) ease,
 				stroke calc(0.3s * var(--eria-motion-time, 1)) ease,
@@ -277,12 +292,12 @@ export const hexStyles = css`
 		}
 	}
 	@media (forced-colors: active) {
-		.frame polygon,
-		.ro .frame polygon {
+		.frame path,
+		.ro .frame path {
 			fill: Canvas;
 			stroke: CanvasText;
 		}
-		.lit .frame polygon {
+		.lit .frame path {
 			fill: Highlight;
 			stroke: CanvasText;
 		}
@@ -291,11 +306,24 @@ export const hexStyles = css`
 		.lit .glyph {
 			color: HighlightText;
 		}
-		.cell:has(.hit:focus-visible) .frame polygon {
+		.cell:has(.hit:focus-visible) .frame path {
 			stroke: Highlight;
 		}
 	}
 `;
+
+/**
+ * « Signaler » (DESIGN.md, dark cockpit): the states a widget knows. Each one has an element
+ * option `signal<State>` (signalOn, signalOpen…) that sets its aspect.
+ */
+export type SignalState = 'on' | 'off' | 'open' | 'mid' | 'closed' | 'above' | 'below';
+/** States that are Actif when their option is left to its default; the others are Neutre. */
+const ACTIVE_BY_DEFAULT: ReadonlySet<SignalState> = new Set(['on', 'open', 'mid']);
+/** Aspect of a cell: its kind and, when lit, its colour (empty: the device's default, --cat on the host). */
+export interface Aspect {
+	kind: 'neutral' | 'active' | 'attention';
+	colour: string;
+}
 
 /**
  * Base of the hexagons that drive a device: one subclass per device type
@@ -319,8 +347,12 @@ export class HexDevice extends EriaWidget {
 	declare icon: string;
 	/** Shows the "Details" button, which opens the device's full-screen detail. */
 	declare details: boolean;
-	/** Element options given by the app (theme.json): a chosen category or icon wins over the device's. */
-	declare options: { category?: string; icon?: string } | undefined;
+	/**
+	 * Element options given by the app (theme.json): a chosen icon wins over the device's;
+	 * `signal<State>` ('' default, 'neutral', an Actif swatch, 'attention'), `reason` and
+	 * `threshold` are « Signaler ».
+	 */
+	declare options: ({ category?: string; icon?: string; reason?: string; threshold?: string } & Record<string, unknown>) | undefined;
 	/** Last command failed: « refused » (the Thing said no to this profile) or « failed »;
 	 * set on `eria-error`, cleared by hex-toasts when its message is closed. */
 	declare failed: 'refused' | 'failed' | undefined;
@@ -338,9 +370,29 @@ export class HexDevice extends EriaWidget {
 		});
 	}
 
-	/** The state to show: the failure while it is marked. */
+	/** The current state for « Signaler »; undefined (offline, no value, nothing to signal): no aspect of its own. */
+	protected signal(): SignalState | undefined {
+		return undefined;
+	}
+
+	/** The aspect of the current state, from its `signal<State>` option. */
+	protected aspect(): Aspect {
+		const state = this.signal();
+		if (!state) return { kind: 'neutral', colour: '' };
+		const choice = String(this.options?.[`signal${state[0].toUpperCase()}${state.slice(1)}`] ?? '');
+		if (choice === 'attention') return { kind: 'attention', colour: 'var(--eria-warn)' };
+		if (choice === 'neutral' || (choice === '' && !ACTIVE_BY_DEFAULT.has(state))) return { kind: 'neutral', colour: '' };
+		return { kind: 'active', colour: choice ? `var(--eria-active-${choice})` : '' };
+	}
+
+	/** The reason of an Attention (its option, else the state in words); undefined otherwise. */
+	protected reason(state: string): string | undefined {
+		return this.aspect().kind === 'attention' ? this.options?.reason || state : undefined;
+	}
+
+	/** The state to show: the failure while it is marked, else the reason of an Attention. */
 	protected shownState(state: string): string {
-		return this.failed ? t(this.failed) : state;
+		return this.failed ? t(this.failed) : (this.reason(state) ?? state);
 	}
 
 	/** Deny shake, 450 ms; skipped when reduced motion is asked. */
@@ -370,28 +422,40 @@ export class HexDevice extends EriaWidget {
 		}
 	}
 
+	/** Whether the device is on (on, open…), whatever its aspect: given by renderCell. */
+	#on = false;
 	#lit: boolean | undefined;
 
 	/**
-	 * Tells the page whether the cell is lit (on, open…): `data-lit` on the host
-	 * and a bubbling `hex-lit {lit}` event when it changes. The room page shows
-	 * the image layers of its elements from it.
+	 * Tells the page whether the device is on (on, open…), even when its aspect is Neutre:
+	 * `data-lit` on the host and a bubbling `hex-lit {lit}` event when it changes. The room
+	 * page shows the image layers of its elements from it.
 	 */
 	protected updated(changed: PropertyValues<this>) {
 		super.updated(changed);
-		const lit = this.renderRoot.querySelector('.cell')?.classList.contains('lit') ?? false;
+		const lit = this.#on;
 		if (lit === this.#lit) return;
 		this.#lit = lit;
 		this.toggleAttribute('data-lit', lit);
 		this.dispatchEvent(new CustomEvent('hex-lit', { detail: { lit }, bubbles: true }));
 	}
 
-	/** The cell: outline + the control (whose class must be `hit`). */
-	protected renderCell(lit: boolean, control: TemplateResult): TemplateResult {
-		return html`<div class="cell breathe ${lit ? 'lit' : ''} ${this.viewonly ? 'ro' : ''}" part="cell">
+	/**
+	 * The cell: outline + the control (whose class must be `hit`). `on`: the device is on;
+	 * its look follows the state's aspect (« Signaler »), or `on` for a widget without states.
+	 */
+	protected renderCell(on: boolean, control: TemplateResult): TemplateResult {
+		this.#on = on;
+		const aspect = this.signal() ? this.aspect() : { kind: on ? 'active' : 'neutral', colour: '' };
+		const warn = aspect.kind === 'attention';
+		return html`<div
+				class="cell breathe ${aspect.kind === 'neutral' ? '' : 'lit'} ${warn ? 'warn' : ''} ${this.viewonly ? 'ro' : ''}"
+				style=${aspect.colour ? `--cat: ${aspect.colour}` : nothing}
+				part="cell"
+			>
 				${hexFrame()}${control}${this.details ? this.renderHandle() : nothing}
 				${this.viewonly ? html`<span class="badge lock" aria-hidden="true"><hex-icon name="lock"></hex-icon></span>` : nothing}
-				${this.failed ? html`<span class="badge" aria-hidden="true">!</span>` : nothing}
+				${this.failed || warn ? html`<span class="badge ${this.failed ? '' : 'warn'}" aria-hidden="true">!</span>` : nothing}
 			</div>
 			${this.details ? this.renderDetail() : nothing}`;
 	}
@@ -411,10 +475,14 @@ export class HexDevice extends EriaWidget {
 		return nothing;
 	}
 
-	/** Icon, name, visible state (hidden from AT: the control's role and value already say it). */
+	/**
+	 * Icon, name, visible state (hidden from AT: the control's role and value already say it),
+	 * except the reason of an Attention, which is part of the control's name (DESIGN.md, rule 3).
+	 */
 	protected renderFace(state: string): TemplateResult {
+		const told = !this.failed && this.reason(state) !== undefined;
 		return html`<hex-icon class="glyph" name=${this.icon || nothing}></hex-icon>
 			<span class="label">${this.label}</span>
-			<span class="state" aria-hidden="true">${this.shownState(state)}</span>`;
+			<span class="state" aria-hidden=${told ? nothing : 'true'}>${this.shownState(state)}</span>`;
 	}
 }

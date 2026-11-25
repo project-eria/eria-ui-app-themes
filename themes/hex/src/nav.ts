@@ -18,19 +18,19 @@ export class HexNav extends LitElement {
 	static styles = [
 		hexStyles,
 		css`
-			.nav .frame polygon {
+			.nav .frame path {
 				stroke: var(--eria-nav, LinkText);
 				stroke-width: 2px;
 			}
 			.nav .glyph {
 				color: var(--eria-nav, LinkText);
 			}
-			.current .frame polygon {
+			.current .frame path {
 				fill: color-mix(in oklab, var(--eria-nav, LinkText) 14%, var(--eria-hex-surface, Canvas));
 				stroke-width: 3px;
 			}
 			@media (forced-colors: active) {
-				.nav .frame polygon {
+				.nav .frame path {
 					stroke: LinkText;
 				}
 			}

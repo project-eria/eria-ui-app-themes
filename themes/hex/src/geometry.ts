@@ -7,8 +7,61 @@ export const HEX_RATIO = 2 / Math.sqrt(3);
 export const HEX_VIEWBOX = '0 0 100 115.47';
 export const HEX_POINTS = '50,1.2 98.8,29.4 98.8,86.1 50,114.3 1.2,86.1 1.2,29.4';
 
-/** Same outline as a CSS polygon, used as the hit area (clip-path) of the controls. */
+type Point = [number, number];
+/** A rounded corner: where the curve leaves the incoming edge, the vertex (control point), where it joins the next edge. */
+type Corner = { from: Point; vertex: Point; to: Point };
+
+/**
+ * Rounded corners of a polygon (« x,y x,y … »): each vertex is cut `radius` units along both
+ * of its edges (capped at half the shorter one, so neighbouring curves never overlap).
+ */
+function corners(points: string, radius: number): Corner[] {
+	const pts = points
+		.trim()
+		.split(/\s+/)
+		.map((p) => p.split(',').map(Number) as Point);
+	const n = pts.length;
+	const cut = ([x, y]: Point, [tx, ty]: Point): Point => {
+		const len = Math.hypot(tx - x, ty - y);
+		const t = Math.min(radius, len / 2) / len;
+		return [x + (tx - x) * t, y + (ty - y) * t];
+	};
+	return pts.map((p, i) => ({ from: cut(p, pts[(i + n - 1) % n]), vertex: p, to: cut(p, pts[(i + 1) % n]) }));
+}
+
+const r2 = (v: number) => +v.toFixed(2);
+
+/**
+ * SVG path of a polygon with rounded corners (quadratic curves through each vertex).
+ * It starts where the first corner's curve ends, on the edge towards the second vertex,
+ * and closes with the first corner: dash patterns count from there (see base.ts, badges).
+ */
+export function roundedPath(points: string, radius: number): string {
+	const c = corners(points, radius);
+	const pt = ([x, y]: Point) => `${r2(x)},${r2(y)}`;
+	const rest = [...c.slice(1), c[0]].map((k) => `L${pt(k.from)} Q${pt(k.vertex)} ${pt(k.to)}`);
+	return `M${pt(c[0].to)} ${rest.join(' ')} Z`;
+}
+
+/** The same rounded outline as a CSS `shape()`, in % of a `width` × `height` box (for clip-path). */
+export function roundedShape(points: string, radius: number, width: number, height: number): string {
+	const c = corners(points, radius);
+	const pc = ([x, y]: Point) => `${r2((x / width) * 100)}% ${r2((y / height) * 100)}%`;
+	const rest = [...c.slice(1), c[0]].map((k) => `line to ${pc(k.from)}, curve to ${pc(k.to)} with ${pc(k.vertex)}`);
+	return `shape(from ${pc(c[0].to)}, ${rest.join(', ')}, close)`;
+}
+
+/** Corner radius of every hexagon, in viewBox units (= % of a cell's width). Cédric, 2026-11-25. */
+export const HEX_RADIUS = 8;
+/** The cell's outline with its rounded corners. */
+export const HEX_PATH = roundedPath(HEX_POINTS, HEX_RADIUS);
+
+/**
+ * Same outline as a CSS polygon, used as the hit area (clip-path) of the controls; sharp
+ * corners, the fallback where `shape()` is unknown. HEX_SHAPE follows it with the rounded one.
+ */
 export const HEX_CLIP = 'polygon(50% 1.04%, 98.8% 25.46%, 98.8% 74.56%, 50% 98.96%, 1.2% 74.56%, 1.2% 25.46%)';
+export const HEX_SHAPE = roundedShape(HEX_POINTS, HEX_RADIUS, 100, 115.47);
 
 /** Center of the axial cell (q, r), in units of the hex width, relative to the cell (0, 0). */
 export function axialToPixel(q: number, r: number, width = 1, gap = 0): { x: number; y: number } {

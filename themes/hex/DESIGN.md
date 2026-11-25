@@ -1,0 +1,99 @@
+# Design principles — Hex theme
+
+Principles every Hex page and widget follows. A new widget, page or aspect is checked
+against them before it is drawn. Pattern choices that follow from them go to
+[A11Y-DECISIONS.md](A11Y-DECISIONS.md); a change to a principle is Cédric's call.
+
+## Dark cockpit (adopted 2026-11-25)
+
+From Airbus cockpits: in normal flight no light is on, so any light that is on means
+something. In Hex, a calm house gives a calm, near-monochrome nest; colour on screen always
+means « something is not normal ».
+
+### Rules
+
+1. **Colour is reserved for the abnormal.** Orange `#ff9440` = « look when you can », red = « now ».
+   No decorative colour per category: a category is told by its icon and its name, never by
+   a hue. One exception, chosen per element: the colour of its active state (« Signaler »
+   below), never orange, red or pink, so it can never pass for an anomaly.
+2. **Three levels, three behaviours** (the SDK's notice `severity`):
+   | Level | `severity` | Behaviour |
+   | :--- | :--- | :--- |
+   | Information | `info` | Visible only when looked for (notices panel, detail). No colour, no badge, not in the notices bar. |
+   | Attention | `warning` | The hexagon lights orange, with its reason. No sound, no notification. |
+   | Alert | `alert` | Red: banner, notification on the phones, and switch to the Incident page. |
+3. **Every signal carries its reason.** « Fenêtre ouverte », never a bare orange dot. The
+   reason is visible text on the hexagon (and in its accessible name), not only a tooltip.
+4. **« Normal » is defined per device.** A ceiling light on in the evening is normal; the same
+   light on at 3 a.m. in an empty house is not. This is the real design work, and it is not
+   the theme's: the server decides the level (notices with their `severity`, contexts such
+   as « Absents »); Hex only shows it. Hex never guesses an anomaly from a raw value.
+5. **Values stay reachable.** Dark does not mean hidden: one touch shows the temperature,
+   the consumption, the position (detail, readings beside the nest).
+
+### « Signaler »: the aspect of each state, set per element (decided 2026-11-25)
+
+Normal is defined per element in its Hex settings (under Icône): each state the widget knows
+gets one of four aspects. Built in 0.10.0: one list per state, « Signaler · <state> »
+(`signal<State>` options), with « Par défaut », « Neutre », « Actif · <colour> » and
+« Attention (orange) », then one « Raison » field; the app's panel shows every field at once.
+
+| Aspect | Look | Set where |
+| :--- | :--- | :--- |
+| Neutre | plain cell | element settings |
+| Actif | light fill + brighter outline, white by default or a colour chosen from a palette; no glow | element settings |
+| Attention | orange, with a reason label (pre-filled, editable: « Fenêtre ouverte ») | element settings |
+| Alerte | red, banner, phones, Incident page | **server only** (a notice with `severity: alert`), since only the server can notify the phones |
+
+- States per widget: on / off (light, switch); open / between / closed (shutter); above /
+  at or below a `threshold` (number, value). Not yet: each value of a choice (its values are
+  dynamic, the panel's fields are declared statically) and the camera (a detection is always
+  an Attention).
+- Defaults (« Par défaut »): the « on » state of a device (on, open, between) is Actif, in
+  yellow for a light and white otherwise; every other state Neutre; no Attention until
+  someone chooses it, so an unset house stays calm.
+- The look follows the aspect, the room page's image layers follow the device: a light on
+  but set Neutre still shows its layer.
+- Actif colours: a short palette, not a free picker, every swatch ≥ 3:1 against surface and
+  backdrop, none in the orange–red–pink range; the fill is the same light mix as today's lit
+  cell, so text contrasts hold. Swatches (Cédric, 2026-11-25): Blanc `#e8eef2` (default),
+  Jaune `#f5d04c` (lights), Bleu `#5aa9ff`, Violet `#c49bff`, Vert `#a3e05a`, Cyan `#3fd9d0`.
+- Orange (attention, hue 26°) sits about 20° from both the yellow swatch (47°) and the red
+  of alerts (6°), and is always doubled by the « ! » badge and the reason in words; the former
+  amber `--eria-lit` (#f5be4f, 40°) is too close to the yellow and is no longer a signal.
+- Context (time, presence, duration: « on at 3 a.m. », « alarm off while everyone is away »,
+  « open for 2 h ») stays on the server. When the element's setting and a server notice
+  disagree, the stronger level wins.
+
+### ERIA's two reservations
+
+- **A wanted, active state is marked, discreetly and neutrally.** A light that is on, a
+  shutter that is open, a chosen value: a light neutral fill (and the state in words),
+  clearly apart from the alert colours. Otherwise nobody knows what is on.
+- **A fully dark screen can look broken.** One sign of life is enough: « Tout va bien » at
+  the centre, or the time of the last update.
+
+### Consequences (applied in 0.10.0)
+
+- The category colours are gone: the « Couleur (catégorie) » option is replaced by
+  « Signaler » (A11Y-DECISIONS, 2026-11-25).
+- Navigation (links, groups, account, the nest's rings) uses the same neutral as the cells,
+  no colour of its own (Cédric, 2026-11-25).
+- Every hue on screen gets a role: neutral (structure, navigation), the active state
+  (white or the element's chosen colour), focus (blue, functional, kept), orange (attention),
+  red (alert, failed command). Nothing else.
+- Contrast floors are unchanged: orange and red marks ≥ 3:1, their texts ≥ 4.5:1 on surface
+  and on the lightest point of the backdrop (REPORT.md); colour is always doubled by words
+  and an icon (WCAG 1.4.1).
+- Motion follows the same rule: no ambient glow for a normal state; a slow breath (≤ 5 s
+  loops, `--eria-hex-loops`) only for an alert.
+- Still to do: the Alert level (banner, phones, Incident page) and the sign of life at the
+  centre (« Tout va bien »), with the notices of the server; the notices bar still shows
+  informations.
+
+## Shape
+
+- **Rounded corners** (Cédric, 2026-11-25): every hexagon's corners are rounded by 8 % of a
+  cell's width (`HEX_RADIUS` in geometry.ts): the SVG outline is `HEX_PATH`, the hit areas and
+  images are clipped by `HEX_SHAPE` (CSS `shape()`), with the sharp `HEX_CLIP` as fallback
+  where `shape()` is unknown; the sign-in page does the same in `login.css`.

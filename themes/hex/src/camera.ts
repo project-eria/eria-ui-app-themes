@@ -1,6 +1,6 @@
 import { css, getLocale, html, nothing, svg, unsafeCSS, type PropertyValues } from '/_sdk/eria-widgets.js';
 import { HexDevice } from './base';
-import { HEX_CLIP, HEX_POINTS, HEX_VIEWBOX } from './geometry';
+import { HEX_CLIP, HEX_SHAPE, HEX_PATH, HEX_VIEWBOX, HEX_RADIUS, roundedPath, roundedShape } from './geometry';
 import { t, type TextKey } from './i18n';
 
 /**
@@ -12,6 +12,9 @@ const DUO_VIEWBOX = '0 0 206 115.47';
 const DUO_POINTS = '1.2,29.4 50,1.2 100,29.4 106,29.4 156,1.2 204.8,29.4 204.8,86.1 156,114.3 106,86.1 100,86.1 50,114.3 1.2,86.1';
 const DUO_CLIP =
 	'polygon(0.58% 25.46%, 24.27% 1.04%, 48.54% 25.46%, 51.46% 25.46%, 75.73% 1.04%, 99.42% 25.46%, 99.42% 74.56%, 75.73% 98.96%, 51.46% 74.56%, 48.54% 74.56%, 24.27% 98.96%, 0.58% 74.56%)';
+/** Rounded like every hexagon (HEX_RADIUS); DUO_CLIP stays the fallback where `shape()` is unknown. */
+const DUO_PATH = roundedPath(DUO_POINTS, HEX_RADIUS);
+const DUO_SHAPE = roundedShape(DUO_POINTS, HEX_RADIUS, 206, 115.47);
 
 /** How long a detection stays marked (decided on the board: 2 s). */
 const DETECTION_MS = 2000;
@@ -70,12 +73,14 @@ export class HexCamera extends HexDevice {
 			}
 			.hit {
 				clip-path: ${unsafeCSS(DUO_CLIP)};
+				clip-path: ${unsafeCSS(DUO_SHAPE)};
 				padding: 0;
 				justify-content: flex-end;
 				align-items: stretch;
 			}
 			:host([single]) .hit {
 				clip-path: ${unsafeCSS(HEX_CLIP)};
+				clip-path: ${unsafeCSS(HEX_SHAPE)};
 			}
 			.shot,
 			.shade {
@@ -108,15 +113,16 @@ export class HexCamera extends HexDevice {
 				gap: 0.1rem;
 			}
 			/* Padlock in a notch of the left hexagon's top-left flank (one cell: HexDevice's
-			   place and notch). DUO_POINTS starts on that flank; 1 viewBox unit = 100/206 cqi:
-			   flank 56.36, perimeter 580.46, the break is the flank's middle 40 %. */
+			   place and notch). DUO_PATH starts on that flank, just after the corner's curve;
+			   1 viewBox unit = 100/206 cqi: straight part of the flank 40.36, perimeter 568.51,
+			   the break is the flank's middle 40 % (8.91 to 31.45 on it). */
 			:host(:not([single])) .badge.lock {
 				inset-inline-start: 12.43%;
 				inset-block-start: 13.25%;
 				inline-size: 7.28%;
 			}
-			:host(:not([single])) .ro > .frame polygon {
-				stroke-dasharray: 8.21cqi 10.94cqi 262.63cqi;
+			:host(:not([single])) .ro > .frame path {
+				stroke-dasharray: 4.33cqi 10.94cqi 260.71cqi;
 			}
 			:host([single]) .caption {
 				flex-direction: column;
@@ -140,7 +146,7 @@ export class HexCamera extends HexDevice {
 				color: var(--eria-muted, GrayText);
 				font-size: clamp(0.7rem, 5cqi, 0.9rem);
 			}
-			.offline .frame polygon {
+			.offline .frame path {
 				stroke-dasharray: 6 5;
 			}
 			/* The kind of detection, top right (top center on one cell). */
@@ -162,11 +168,15 @@ export class HexCamera extends HexDevice {
 				translate: 50% 0;
 			}
 			/* The one shown large on the mosaic page: the navigation color. */
-			.chosen .frame polygon {
+			.chosen .frame path {
 				stroke: var(--eria-accent, Highlight);
 				stroke-width: 4px;
 			}
-			.detected .frame polygon {
+			/* Dark cockpit (DESIGN.md): neutral at rest, a detection is an Attention (orange). */
+			.detected {
+				--cat: var(--eria-warn, Mark);
+			}
+			.detected .frame path {
 				stroke-width: 6px;
 				stroke: color-mix(in oklab, var(--cat), white 25%);
 			}
@@ -388,9 +398,9 @@ export class HexCamera extends HexDevice {
 		// granted) is the usual case of a camera, whose only command is a snapshot.
 		const locked = denied;
 		const frame = this.single
-			? html`<svg class="frame" viewBox=${HEX_VIEWBOX} preserveAspectRatio="none" aria-hidden="true">${svg`<polygon points=${HEX_POINTS} />`}</svg>`
-			: html`<svg class="frame" viewBox=${DUO_VIEWBOX} preserveAspectRatio="none" aria-hidden="true">${svg`<polygon points=${DUO_POINTS} />`}</svg>`;
-		return html`<div class="cell lit ${this.detected ? 'detected' : ''} ${this.online ? '' : 'offline'} ${this.chosen ? 'chosen' : ''} ${locked ? 'ro' : ''}" part="cell">
+			? html`<svg class="frame" viewBox=${HEX_VIEWBOX} preserveAspectRatio="none" aria-hidden="true">${svg`<path d=${HEX_PATH} />`}</svg>`
+			: html`<svg class="frame" viewBox=${DUO_VIEWBOX} preserveAspectRatio="none" aria-hidden="true">${svg`<path d=${DUO_PATH} />`}</svg>`;
+		return html`<div class="cell ${this.detected ? 'lit detected' : ''} ${this.online ? '' : 'offline'} ${this.chosen ? 'chosen' : ''} ${locked ? 'ro' : ''}" part="cell">
 				${frame}
 				<button
 					class="hit"
