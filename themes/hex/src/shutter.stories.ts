@@ -59,6 +59,19 @@ export const EnMouvement: Story = {
 			positionable
 		></hex-shutter>`
 };
+/** Guarded action (the element asks for a confirmation): hold 1.2 s (orange ring), releasing early
+ * sends nothing, then « Envoi dans 5 s · Annuler »; by keyboard, a confirmation then the same delay. */
+export const ActionGardee: Story = {
+	name: 'Action gardée',
+	args: { label: 'Portail', position: 0 },
+	render: (a) =>
+		html`<hex-shutter
+			.thing=${mockThing('urn:eria:demo:gate', { position: a.position, open: a.position > 0 }, actions, { delay: 120 })}
+			label=${a.label}
+			details
+			confirm
+		></hex-shutter>`
+};
 export const DetailSansPosition: Story = {
 	args: { positionable: false, position: 0, label: 'Porte-fenêtre' },
 	play: ({ canvasElement }) => openDetail(canvasElement, 'hex-shutter')

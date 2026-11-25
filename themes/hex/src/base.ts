@@ -26,6 +26,8 @@ const LONG_PRESS = 500; // ms
 const GRAB = 250; // ms held before a vertical drag sets the level; moving sooner scrolls (point 5)
 const DRAG = 8; // px of movement that make a press a drag (or, before the grab, a scroll)
 const KEY_STEP = 10; // % per arrow key
+const ARM = 1200; // ms to hold a guarded action (point 7)
+const UNDO = 5; // s to cancel a guarded action once armed or confirmed
 
 export interface RadialItem {
 	at: RadialPlace;
@@ -205,6 +207,77 @@ export const hexStyles = css`
 	.offline .frame path {
 		stroke: var(--eria-hex-edge-ro, GrayText);
 		stroke-dasharray: 3 4;
+	}
+	/* Guarded action (point 7): the hold fills an orange ring along the outline. */
+	.ring path {
+		fill: none;
+		stroke: var(--eria-warn, Mark);
+		stroke-width: 5px;
+		stroke-linecap: round;
+		vector-effect: non-scaling-stroke;
+	}
+	/* Its delay: « Envoi dans 5 s · Annuler », under the cell. */
+	.undo {
+		position: fixed;
+		inset: auto;
+		margin: 0;
+		border: 0;
+		color: var(--eria-ink, CanvasText);
+		translate: -50% 0;
+		display: none;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.3rem 0.35rem 0.3rem 0.9rem;
+		border-radius: 999px;
+		background: var(--eria-hex-toast, Canvas);
+		-webkit-backdrop-filter: var(--eria-hex-glass, none);
+		backdrop-filter: var(--eria-hex-glass, none);
+		white-space: nowrap;
+		font-size: 0.95rem;
+	}
+	.undo:popover-open {
+		display: flex;
+	}
+	.undo button,
+	.guard button {
+		min-block-size: 2.75rem;
+		padding: 0 1rem;
+		border: 1.5px solid var(--eria-ink, CanvasText);
+		border-radius: 999px;
+		background: none;
+		color: var(--eria-ink, CanvasText);
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+	.guard {
+		border: 1px solid var(--eria-hex-edge, GrayText);
+		border-radius: 1rem;
+		padding: 1.25rem;
+		background: var(--eria-hex-surface, Canvas);
+		color: var(--eria-ink, CanvasText);
+		font-family: var(--eria-font, inherit);
+	}
+	.guard::backdrop {
+		background: color-mix(in oklab, var(--eria-bg, Canvas) 55%, transparent);
+	}
+	.guard h2 {
+		margin: 0 0 1rem;
+		font-size: 1.15rem;
+	}
+	.guard .actions {
+		display: flex;
+		gap: 0.5rem;
+		justify-content: end;
+	}
+	.guard .primary {
+		background: var(--eria-ink, CanvasText);
+		color: var(--eria-hex-surface, Canvas);
+	}
+	.undo button:focus-visible,
+	.guard button:focus-visible {
+		outline: var(--eria-focus-width, 3px) solid var(--eria-focus, Highlight);
+		outline-offset: 2px;
 	}
 	/* Grabbed for a drag (control hexagon, point 5): the cell grows a little. */
 	:host([grabbed]) .cell,
@@ -454,7 +527,9 @@ export class HexDevice extends EriaWidget {
 		failed: { reflect: true },
 		menu: { state: true },
 		grabbed: { type: Boolean, reflect: true },
-		dragValue: { state: true }
+		dragValue: { state: true },
+		armed: { state: true },
+		undo: { state: true }
 	};
 
 	static styles = [hexStyles, detailStyles, petalStyles];
@@ -482,6 +557,16 @@ export class HexDevice extends EriaWidget {
 	declare dragValue: number | undefined;
 	#grab?: number; // grab timer
 	#startY = 0;
+	/** Guarded action (`confirm`): how far the hold is (0–1), and the seconds left to cancel it. */
+	declare armed: number;
+	declare undo: number;
+	#arming?: number; // animation frame that draws the ring
+	#armTimer?: number; // the end of the hold
+	#armedFire = false; // the hold is complete: the next act() is the command to queue
+	#viaPointer = false; // the click comes from a press on the cell (the hold decides), not a key
+	#queued?: () => Promise<unknown>;
+	#undoTimer?: number;
+	#asked?: () => Promise<unknown>; // waiting in the confirmation dialog
 	#place?: FlowerPlace;
 	#press?: number; // long-press timer
 	#pressed = false; // a long press opened the menu: the click that follows is not a toggle
@@ -494,6 +579,8 @@ export class HexDevice extends EriaWidget {
 		this.variant = 'tile';
 		this.menu = false;
 		this.grabbed = false;
+		this.armed = 0;
+		this.undo = 0;
 		// Once grabbed, the finger drags the level, not the page (a passive pan would scroll it).
 		this.addEventListener('touchmove', (e) => this.grabbed && e.preventDefault(), { passive: false });
 		// A refused or failed command shakes and marks the cell (hex-toasts shows the message).
@@ -519,7 +606,70 @@ export class HexDevice extends EriaWidget {
 		if (this.failed === 'noAnswer' && this.#last) ({ action, input } = this.#last);
 		this.failed = undefined;
 		this.#last = { action, input };
-		return super.act(action, input);
+		if (!this.confirm) return super.act(action, input);
+		this.guard(() => this.thing!.invoke(action, input));
+		return undefined;
+	}
+
+	/**
+	 * Runs a command, guarded when the element asks for a confirmation (DESIGN.md, point 7): held
+	 * to the end → the delay; a press released early sends nothing; a key or the radial menu →
+	 * the confirmation dialog, then the same delay. Widgets send their writes through it too.
+	 */
+	protected guard(command: () => Promise<unknown>) {
+		if (!this.confirm) return void this.run(command);
+		if (this.#armedFire) {
+			this.#armedFire = false;
+			this.#queue(command);
+		} else if (!this.#viaPointer) {
+			this.#asked = command;
+			this.dialog('guard')?.showModal();
+		}
+	}
+
+	/** « Envoi dans 5 s · Annuler », then the command. */
+	#queue(command: () => Promise<unknown>) {
+		this.#cancelQueued();
+		this.#queued = command;
+		this.undo = UNDO;
+		this.#undoTimer = window.setInterval(() => {
+			this.undo -= 1;
+			if (this.undo > 0) return;
+			const queued = this.#queued!;
+			this.#cancelQueued();
+			this.run(queued);
+		}, 1000);
+	}
+
+	#cancelQueued() {
+		clearInterval(this.#undoTimer);
+		this.#queued = undefined;
+		this.undo = 0;
+	}
+
+	/** The hold of a guarded action: a timer ends it after ARM ms (the frames only draw the
+	 * ring, they may be slowed down), then the widget's own command. */
+	#startArming() {
+		const start = performance.now();
+		const draw = () => {
+			this.armed = Math.max(0.02, Math.min(1, (performance.now() - start) / ARM));
+			this.#arming = requestAnimationFrame(draw);
+		};
+		draw();
+		this.#armTimer = window.setTimeout(() => {
+			this.#stopArming();
+			this.#armedFire = true;
+			this.renderRoot.querySelector<HTMLElement>('.cell > .hit')?.click();
+			this.#armedFire = false;
+			this.#pressed = true; // the click of the release that follows is not a second command
+		}, ARM);
+	}
+
+	#stopArming() {
+		if (this.#arming !== undefined) cancelAnimationFrame(this.#arming);
+		clearTimeout(this.#armTimer);
+		this.#arming = this.#armTimer = undefined;
+		this.armed = 0;
 	}
 
 	/** Sets the level (0–100) dragged to or stepped with the arrows; widgets with a level send it. */
@@ -568,6 +718,12 @@ export class HexDevice extends EriaWidget {
 			if (e.button !== 0 || !(e.target as Element).closest('.hit')) return;
 			this.#release();
 			this.#startY = e.clientY;
+			if (this.confirm && !this.locked) {
+				// Guarded: the hold arms it; no grab, no long press (« ··· » opens the menu).
+				this.#viaPointer = true;
+				this.#startArming();
+				return;
+			}
 			if (this.#draggable()) this.#grab = window.setTimeout(() => (this.grabbed = true), GRAB);
 			this.#press = window.setTimeout(() => {
 				if (this.dragValue !== undefined) return;
@@ -589,6 +745,8 @@ export class HexDevice extends EriaWidget {
 			this.dragValue = this.#levelAt(e.clientY);
 		},
 		up: () => {
+			this.#stopArming();
+			setTimeout(() => (this.#viaPointer = false)); // after the click this release fires
 			const value = this.dragValue;
 			this.#release();
 			if (value === undefined) return;
@@ -597,6 +755,8 @@ export class HexDevice extends EriaWidget {
 			this.setLevel(value);
 		},
 		cancel: () => {
+			this.#stopArming();
+			this.#viaPointer = false;
 			this.#release();
 			this.dragValue = undefined;
 		},
@@ -753,6 +913,16 @@ export class HexDevice extends EriaWidget {
 	 */
 	protected updated(changed: PropertyValues<this>) {
 		super.updated(changed);
+		const undo = this.renderRoot.querySelector<HTMLElement>('#undo');
+		if (undo && changed.has('undo')) {
+			const open = undo.matches(':popover-open');
+			if (this.undo && !open) {
+				const box = this.renderRoot.querySelector('.cell')!.getBoundingClientRect();
+				undo.style.left = `${box.left + box.width / 2}px`;
+				undo.style.top = `${box.bottom + 28}px`;
+				undo.showPopover();
+			} else if (!this.undo && open) undo.hidePopover();
+		}
 		const radial = this.dialog('radial');
 		if (changed.has('menu') && this.menu && radial && !radial.open) {
 			radial.showModal();
@@ -790,11 +960,52 @@ export class HexDevice extends EriaWidget {
 				@contextmenu=${this.#gestures.context}
 				@keydown=${this.#gestures.key}
 			>
-				${hexFrame(gauge)}${control}${this.#items().length ? this.renderHandle() : nothing}
+				${hexFrame(gauge)}${this.armed > 0
+					? html`<svg class="frame ring" viewBox=${HEX_VIEWBOX} preserveAspectRatio="none" aria-hidden="true">
+							${svg`<path d=${HEX_PATH} pathLength="100" stroke-dasharray="${this.armed * 100} 100" />`}
+						</svg>`
+					: nothing}${control}${this.#items().length ? this.renderHandle() : nothing}
 				${this.viewonly ? html`<span class="badge lock" aria-hidden="true"><hex-icon name="lock"></hex-icon></span>` : nothing}
 				${this.failed || warn ? html`<span class="badge ${this.failed ? '' : 'warn'}" aria-hidden="true">!</span>` : nothing}
 			</div>
-			${this.details ? this.renderDetail() : nothing}${this.#renderMenu()}`;
+			${this.details ? this.renderDetail() : nothing}${this.#renderMenu()}${this.confirm ? this.#renderGuard() : nothing}`;
+	}
+
+	/** The confirmation of a guarded action from a key or the menu, and the « Annuler » of its delay. */
+	#renderGuard(): TemplateResult {
+		return html`<dialog
+				id="guard"
+				class="guard"
+				aria-labelledby="guard-title"
+				@close=${(e: Event) => {
+					const dialog = e.currentTarget as HTMLDialogElement;
+					if (dialog.returnValue === 'ok' && this.#asked) this.#queue(this.#asked);
+					this.#asked = undefined;
+					dialog.returnValue = '';
+				}}
+			>
+				<form method="dialog">
+					<h2 id="guard-title">${t('confirmAsk', { label: this.label })}</h2>
+					<div class="actions">
+						<button value="cancel" autofocus>${t('cancel')}</button>
+						<button value="ok" class="primary">${t('confirm')}</button>
+					</div>
+				</form>
+			</dialog>
+			<!-- A popover: above the nest's other cells, whatever their stacking. -->
+			<div id="undo" class="undo" popover="manual" role="status">
+				${this.undo
+					? html`${t('sendingIn', { n: this.undo })}
+							<button
+								@click=${() => {
+									this.#cancelQueued();
+									this.renderRoot.querySelector<HTMLElement>('.cell > .hit')?.focus();
+								}}
+							>
+								${t('cancel')}<span class="vh"> ${this.label}</span>
+							</button>`
+					: nothing}
+			</div>`;
 	}
 
 	/**
@@ -823,6 +1034,8 @@ export class HexDevice extends EriaWidget {
 			<span class="state" aria-hidden=${told ? nothing : 'true'}>${this.shownState(state)}</span>
 			${this.failed === 'noAnswer' || this.failed === 'refused'
 				? html`<span class="hint">${t(this.failed === 'refused' ? 'rightsNeeded' : 'retry')}</span>`
-				: nothing}`;
+				: this.confirm && !this.locked
+					? html`<span class="hint" aria-hidden="true">${this.undo ? t('sendingIn', { n: this.undo }) : t('holdToRun')}</span>`
+					: nothing}`;
 	}
 }

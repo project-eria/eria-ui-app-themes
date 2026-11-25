@@ -26,7 +26,7 @@ export class HexSwitch extends HexDevice {
 
 	/** A property element writes its value; a device runs its action. */
 	#flip(on: boolean) {
-		if (this.schema?.type === 'boolean') this.run(() => this.thing!.write(this.property!, !on));
+		if (this.schema?.type === 'boolean') this.guard(() => this.thing!.write(this.property!, !on));
 		else this.act(this.action);
 	}
 

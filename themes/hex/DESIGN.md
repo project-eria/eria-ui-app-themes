@@ -98,12 +98,14 @@ gets one of four aspects. Built in 0.10.0: one list per state, « Signaler · <s
   images are clipped by `HEX_SHAPE` (CSS `shape()`), with the sharp `HEX_CLIP` as fallback
   where `shape()` is unknown; the sign-in page does the same in `login.css`.
 
-## Control hexagon (board 2026-11-25; steps 1 to 3 of 4 built)
+## Control hexagon (board 2026-11-25; built)
 
 Built in steps: 1. display (HexDevice `gauge()`: light, switch, shutter — fill, set point line
 and outline, « 30 → 70 % », sending, « Sans réponse » / « Refusé », offline dotted) — done;
 2. « Options » and the radial menu (HexDevice `radial()`, « Détails » at ll) — done; 3. drag after a hold
-(HexDevice `setLevel()`, arrows by 10 %) — done; 4. guarded action. The set point comes
+(HexDevice `setLevel()`, arrows by 10 %) — done; 4. guarded action (HexDevice `guard()`, the element's
+`confirm`, now offered on theme pages too) — done. Not yet: the terminal option that always asks
+in a dialog, a Hex widget for garage doors, the mode label (no source yet). The set point comes
 from eria-ui-server (`setpoints` in the SDK), the sending state from the widget (`sending`).
 
 Mockup: Storybook « Hex › Maquettes › Hexagone de contrôle » (`src/control-mockup.ts`, not
