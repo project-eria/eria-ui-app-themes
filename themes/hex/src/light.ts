@@ -51,6 +51,13 @@ export class HexLight extends HexDevice {
 		return this.online && typeof this.values.on === 'boolean' ? (this.values.on ? 'on' : 'off') : undefined;
 	}
 
+	/** Dragged or stepped level: a fade (at least 1 %), or off at 0. */
+	protected setLevel(value: number) {
+		if (!this.#isDimmable) return;
+		if (value > 0) this.act('fade', value);
+		else if (this.values.on === true) this.act('toggle');
+	}
+
 	/** Radial menu: off (l), full (ur), and 30 % (lr) for a dimmable light. */
 	protected radial(): RadialItem[] {
 		const on = this.values.on === true;

@@ -23,6 +23,9 @@ const RADIAL_CELLS: Record<RadialPlace, Cell> = { ul: [0, -1], ur: [1, -1], r: [
 /** DOM (and focus) order: clockwise from the top left, as the nest's rings. */
 const RADIAL_ORDER: RadialPlace[] = ['ul', 'ur', 'r', 'lr', 'll', 'l'];
 const LONG_PRESS = 500; // ms
+const GRAB = 250; // ms held before a vertical drag sets the level; moving sooner scrolls (point 5)
+const DRAG = 8; // px of movement that make a press a drag (or, before the grab, a scroll)
+const KEY_STEP = 10; // % per arrow key
 
 export interface RadialItem {
 	at: RadialPlace;
@@ -202,6 +205,11 @@ export const hexStyles = css`
 	.offline .frame path {
 		stroke: var(--eria-hex-edge-ro, GrayText);
 		stroke-dasharray: 3 4;
+	}
+	/* Grabbed for a drag (control hexagon, point 5): the cell grows a little. */
+	:host([grabbed]) .cell,
+	:host([grabbed]) .cell:has(.hit:enabled:active) {
+		scale: 1.06;
 	}
 	.hint {
 		font-size: clamp(0.65rem, 8cqi, 0.85rem);
@@ -444,7 +452,9 @@ export class HexDevice extends EriaWidget {
 		details: { type: Boolean },
 		options: { attribute: false },
 		failed: { reflect: true },
-		menu: { state: true }
+		menu: { state: true },
+		grabbed: { type: Boolean, reflect: true },
+		dragValue: { state: true }
 	};
 
 	static styles = [hexStyles, detailStyles, petalStyles];
@@ -466,6 +476,12 @@ export class HexDevice extends EriaWidget {
 	declare failed: 'refused' | 'noAnswer' | 'failed' | undefined;
 	/** The radial menu is open. */
 	declare menu: boolean;
+	/** Held long enough: a vertical drag now sets the level (the cell grows a little). */
+	declare grabbed: boolean;
+	/** The level being dragged to, shown as the set point until released. */
+	declare dragValue: number | undefined;
+	#grab?: number; // grab timer
+	#startY = 0;
 	#place?: FlowerPlace;
 	#press?: number; // long-press timer
 	#pressed = false; // a long press opened the menu: the click that follows is not a toggle
@@ -477,6 +493,9 @@ export class HexDevice extends EriaWidget {
 		this.details = false;
 		this.variant = 'tile';
 		this.menu = false;
+		this.grabbed = false;
+		// Once grabbed, the finger drags the level, not the page (a passive pan would scroll it).
+		this.addEventListener('touchmove', (e) => this.grabbed && e.preventDefault(), { passive: false });
 		// A refused or failed command shakes and marks the cell (hex-toasts shows the message).
 		this.addEventListener('eria-error', (e) => {
 			const type = (e as CustomEvent<{ type?: string }>).detail?.type;
@@ -503,6 +522,26 @@ export class HexDevice extends EriaWidget {
 		return super.act(action, input);
 	}
 
+	/** Sets the level (0–100) dragged to or stepped with the arrows; widgets with a level send it. */
+	protected setLevel(_value: number): void {}
+
+	/** A percent level the person may set by dragging or with the arrows. */
+	#draggable(): boolean {
+		return !!this.gauge()?.percent && !this.locked && !this.failed;
+	}
+
+	#levelAt(y: number): number {
+		const box = this.renderRoot.querySelector('.cell')!.getBoundingClientRect();
+		return Math.max(0, Math.min(100, Math.round((100 * (box.bottom - y)) / box.height)));
+	}
+
+	#release() {
+		clearTimeout(this.#press);
+		clearTimeout(this.#grab);
+		this.#press = this.#grab = undefined;
+		this.grabbed = false;
+	}
+
 	/** Options of the radial menu, each at its fixed place; « Détails » is added at ll. */
 	protected radial(): RadialItem[] {
 		return [];
@@ -527,13 +566,40 @@ export class HexDevice extends EriaWidget {
 	#gestures = {
 		down: (e: PointerEvent) => {
 			if (e.button !== 0 || !(e.target as Element).closest('.hit')) return;
-			clearTimeout(this.#press);
+			this.#release();
+			this.#startY = e.clientY;
+			if (this.#draggable()) this.#grab = window.setTimeout(() => (this.grabbed = true), GRAB);
 			this.#press = window.setTimeout(() => {
+				if (this.dragValue !== undefined) return;
+				this.#release();
 				this.#pressed = true;
 				this.#openMenu();
 			}, LONG_PRESS);
 		},
-		up: () => clearTimeout(this.#press),
+		move: (e: PointerEvent) => {
+			if (this.#press === undefined && this.dragValue === undefined) return;
+			const moved = Math.abs(e.clientY - this.#startY) >= DRAG;
+			if (!this.grabbed) {
+				if (moved) this.#release(); // moved before the hold: a scroll, not a command
+				return;
+			}
+			if (!moved && this.dragValue === undefined) return;
+			clearTimeout(this.#press);
+			(e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+			this.dragValue = this.#levelAt(e.clientY);
+		},
+		up: () => {
+			const value = this.dragValue;
+			this.#release();
+			if (value === undefined) return;
+			this.dragValue = undefined;
+			this.#pressed = true; // the click that follows the drag is not a toggle
+			this.setLevel(value);
+		},
+		cancel: () => {
+			this.#release();
+			this.dragValue = undefined;
+		},
 		click: {
 			capture: true,
 			handleEvent: (e: Event) => {
@@ -552,6 +618,13 @@ export class HexDevice extends EriaWidget {
 			if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
 				e.preventDefault();
 				this.#openMenu();
+			}
+			// Arrows: the keyboard's way to the level (the drag's single-key equivalent).
+			if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && (e.target as Element).closest('.hit') && this.#draggable()) {
+				e.preventDefault();
+				const g = this.gauge()!;
+				const from = g.target ?? g.real;
+				this.setLevel(Math.max(0, Math.min(100, Math.round(from / KEY_STEP) * KEY_STEP + (e.key === 'ArrowUp' ? KEY_STEP : -KEY_STEP))));
 			}
 		}
 	};
@@ -612,8 +685,9 @@ export class HexDevice extends EriaWidget {
 	/** « 30 → 70 % » while a set point is on its way, else the device's own state. */
 	protected towards(state: string): string {
 		const g = this.gauge();
-		if (!g?.percent || g.target === undefined || !this.online) return state;
-		return `${Math.round(g.real)} → ${Math.round(g.target)} %`;
+		const target = this.dragValue ?? g?.target;
+		if (!g?.percent || target === undefined || !this.online) return state;
+		return `${Math.round(g.real)} → ${Math.round(target)} %`;
 	}
 
 	/** The current state for « Signaler »; undefined (offline, no value, nothing to signal): no aspect of its own. */
@@ -699,7 +773,8 @@ export class HexDevice extends EriaWidget {
 		this.#on = on;
 		const aspect = this.signal() ? this.aspect() : { kind: on ? 'active' : 'neutral', colour: '' };
 		const warn = aspect.kind === 'attention';
-		const gauge = this.online ? this.gauge() : undefined;
+		const measured = this.online ? this.gauge() : undefined;
+		const gauge = measured && this.dragValue !== undefined ? { ...measured, target: this.dragValue } : measured;
 		const phase = this.failed ? '' : this.sending ? 'sending' : gauge?.target !== undefined ? 'moving' : '';
 		return html`<div
 				class="cell breathe ${aspect.kind === 'neutral' ? '' : 'lit'} ${warn ? 'warn' : ''} ${this.viewonly ? 'ro' : ''} ${gauge ? 'gauged' : ''} ${phase} ${this.online ? '' : 'offline'}"
@@ -707,9 +782,10 @@ export class HexDevice extends EriaWidget {
 				part="cell"
 				aria-busy=${this.sending ? 'true' : nothing}
 				@pointerdown=${this.#gestures.down}
+				@pointermove=${this.#gestures.move}
 				@pointerup=${this.#gestures.up}
-				@pointercancel=${this.#gestures.up}
-				@pointerleave=${this.#gestures.up}
+				@pointercancel=${this.#gestures.cancel}
+				@pointerleave=${(e: PointerEvent) => this.dragValue === undefined && this.#gestures.cancel()}
 				@click=${this.#gestures.click}
 				@contextmenu=${this.#gestures.context}
 				@keydown=${this.#gestures.key}

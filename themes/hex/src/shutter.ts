@@ -42,6 +42,11 @@ export class HexShutter extends HexDevice {
 		return p <= 0 ? 'closed' : p >= 100 ? 'open' : 'mid';
 	}
 
+	/** Dragged or stepped level: the position, for a shutter that has one. */
+	protected setLevel(value: number) {
+		if (this.#hasPosition) this.act('setPosition', value);
+	}
+
 	/** Radial menu: closed (l), open (ur), half way (lr) with a position, stop (r). */
 	protected radial(): RadialItem[] {
 		const off = this.locked;
