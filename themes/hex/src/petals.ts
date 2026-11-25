@@ -4,7 +4,7 @@ import { HEX_RATIO, axialToPixel, petalCells } from './geometry';
 // Petals: hexagons unfolding around a hexagon in a native modal <dialog>
 // (group of links, choice). The page behind is blurred and out of reach.
 
-const GAP = 0.06; // same gap as the nest
+export const GAP = 0.06; // same gap as the nest
 const MARGIN = 8; // px kept free at the edges of the window
 
 /** Center and petal size of a flower of `n` petals. */

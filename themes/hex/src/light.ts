@@ -1,5 +1,5 @@
 import { html, nothing } from '/_sdk/eria-widgets.js';
-import { HexDevice, type Gauge } from './base';
+import { HexDevice, type Gauge, type RadialItem } from './base';
 import { detailDialog, rangeControl } from './detail';
 import { m, t } from './i18n';
 import type { ThingHandle } from './base';
@@ -49,6 +49,20 @@ export class HexLight extends HexDevice {
 
 	protected signal() {
 		return this.online && typeof this.values.on === 'boolean' ? (this.values.on ? 'on' : 'off') : undefined;
+	}
+
+	/** Radial menu: off (l), full (ur), and 30 % (lr) for a dimmable light. */
+	protected radial(): RadialItem[] {
+		const on = this.values.on === true;
+		const off = this.locked || typeof this.values.on !== 'boolean';
+		const items: RadialItem[] = [
+			{ at: 'l', label: t('turnOff'), icon: 'power', run: () => this.act('toggle'), disabled: off || !on },
+			this.#isDimmable
+				? { at: 'ur', label: '100 %', icon: 'brightness-7', run: () => this.act('fade', 100), disabled: off }
+				: { at: 'ur', label: t('turnOn'), icon: 'lightbulb-on', run: () => this.act('toggle'), disabled: off || on }
+		];
+		if (this.#isDimmable) items.push({ at: 'lr', label: '30 %', icon: 'brightness-5', run: () => this.act('fade', 30), disabled: off });
+		return items;
 	}
 
 	/** Real: the brightness when on (full for a plain light), 0 when off; set point: a fade's

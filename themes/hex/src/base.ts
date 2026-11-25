@@ -1,6 +1,7 @@
 import { css, html, nothing, svg, unsafeCSS, type PropertyValues, type TemplateResult, motion } from '/_sdk/eria-widgets.js';
 import { EriaWidget } from '/_sdk/eria-widgets.js';
-import { HEX_CLIP, HEX_PATH, HEX_SHAPE, HEX_VIEWBOX } from './geometry';
+import { HEX_CLIP, HEX_PATH, HEX_SHAPE, HEX_VIEWBOX, axialToPixel, type Cell } from './geometry';
+import { GAP, flowerPlace, petalStyles, type FlowerPlace } from './petals';
 import { m, t } from './i18n';
 import { detailStyles } from './detail';
 import './icon';
@@ -13,6 +14,23 @@ export const CATEGORIES = ['light', 'heat', 'air', 'open', 'secu', 'energy', 'mo
 export type HexCategory = (typeof CATEGORIES)[number];
 
 const HEX_H = 115.47; // height of HEX_VIEWBOX
+
+/** The six neighbours of the radial menu; an option is always at the same one (DESIGN.md, point 4):
+ * ur = all the way (on, open, 100 %), l = off / closed, lr = a step (30 %, half way),
+ * r = stop, ll = Détails, ul = free. */
+export type RadialPlace = 'ul' | 'ur' | 'r' | 'lr' | 'll' | 'l';
+const RADIAL_CELLS: Record<RadialPlace, Cell> = { ul: [0, -1], ur: [1, -1], r: [1, 0], lr: [0, 1], ll: [-1, 1], l: [-1, 0] };
+/** DOM (and focus) order: clockwise from the top left, as the nest's rings. */
+const RADIAL_ORDER: RadialPlace[] = ['ul', 'ur', 'r', 'lr', 'll', 'l'];
+const LONG_PRESS = 500; // ms
+
+export interface RadialItem {
+	at: RadialPlace;
+	label: string;
+	icon: string;
+	run: () => void;
+	disabled?: boolean;
+}
 
 /** The level a device shows (control hexagon, DESIGN.md): its real state and, while a command is
  * on its way, its set point, both 0–100; `percent`: say them as « 30 → 70 % ». */
@@ -425,10 +443,11 @@ export class HexDevice extends EriaWidget {
 		icon: {},
 		details: { type: Boolean },
 		options: { attribute: false },
-		failed: { reflect: true }
+		failed: { reflect: true },
+		menu: { state: true }
 	};
 
-	static styles = [hexStyles, detailStyles];
+	static styles = [hexStyles, detailStyles, petalStyles];
 
 	declare category: HexCategory;
 	/** Icon name (`icons/<icon>.svg`). */
@@ -445,6 +464,11 @@ export class HexDevice extends EriaWidget {
 	 * out, unreachable: a touch sends it again) or « failed »; set on `eria-error`, cleared by
 	 * hex-toasts when its message is closed, or by a retry. */
 	declare failed: 'refused' | 'noAnswer' | 'failed' | undefined;
+	/** The radial menu is open. */
+	declare menu: boolean;
+	#place?: FlowerPlace;
+	#press?: number; // long-press timer
+	#pressed = false; // a long press opened the menu: the click that follows is not a toggle
 
 	constructor() {
 		super();
@@ -452,6 +476,7 @@ export class HexDevice extends EriaWidget {
 		this.icon = '';
 		this.details = false;
 		this.variant = 'tile';
+		this.menu = false;
 		// A refused or failed command shakes and marks the cell (hex-toasts shows the message).
 		this.addEventListener('eria-error', (e) => {
 			const type = (e as CustomEvent<{ type?: string }>).detail?.type;
@@ -476,6 +501,107 @@ export class HexDevice extends EriaWidget {
 		this.failed = undefined;
 		this.#last = { action, input };
 		return super.act(action, input);
+	}
+
+	/** Options of the radial menu, each at its fixed place; « Détails » is added at ll. */
+	protected radial(): RadialItem[] {
+		return [];
+	}
+
+	#items(): RadialItem[] {
+		const items = this.radial();
+		if (this.details) items.push({ at: 'll', label: m.details(), icon: 'information-outline', run: () => this.dialog('detail')?.showModal() });
+		return items;
+	}
+
+	#openMenu = () => {
+		if (!this.#items().length) return;
+		this.#place = flowerPlace(this.renderRoot.querySelector('.cell')!.getBoundingClientRect(), 6);
+		this.menu = true;
+	};
+
+	#foldMenu = () => this.dialog('radial')?.close();
+
+	/* Long press (touch), right click, the Menu key or Shift+F10 open the menu: shortcuts of the
+	   visible « ··· » button (DESIGN.md, point 4). */
+	#gestures = {
+		down: (e: PointerEvent) => {
+			if (e.button !== 0 || !(e.target as Element).closest('.hit')) return;
+			clearTimeout(this.#press);
+			this.#press = window.setTimeout(() => {
+				this.#pressed = true;
+				this.#openMenu();
+			}, LONG_PRESS);
+		},
+		up: () => clearTimeout(this.#press),
+		click: {
+			capture: true,
+			handleEvent: (e: Event) => {
+				if (!this.#pressed) return;
+				this.#pressed = false;
+				e.stopPropagation();
+				e.preventDefault();
+			}
+		},
+		context: (e: MouseEvent) => {
+			if (!this.#items().length) return;
+			e.preventDefault();
+			this.#openMenu();
+		},
+		key: (e: KeyboardEvent) => {
+			if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+				e.preventDefault();
+				this.#openMenu();
+			}
+		}
+	};
+
+	/** The radial menu: a modal dialog over the blurred page, the device in the centre (« Fermer »). */
+	#renderMenu(): TemplateResult | typeof nothing {
+		const p = this.#place;
+		if (!this.menu || !p) return nothing;
+		const items = this.#items();
+		return html`<dialog
+			id="radial"
+			aria-label=${`${t('options')} ${this.label}`}
+			@close=${() => {
+				this.menu = false;
+				this.renderRoot.querySelector<HTMLElement>('.cell > .hit')?.focus();
+			}}
+			@click=${(e: MouseEvent) => e.target === e.currentTarget && this.#foldMenu()}
+		>
+			${RADIAL_ORDER.map((at, i) => {
+				const item = items.find((x) => x.at === at);
+				if (!item) return nothing;
+				const { x, y } = axialToPixel(...RADIAL_CELLS[at], p.size, p.size * GAP);
+				return html`<div class="petal" style="left:${p.x + x}px;top:${p.y + y}px;--s:${p.size}px;--fx:${-x}px;--fy:${-y}px;--i:${i}">
+					<div class="cell">
+						${hexFrame()}
+						<button
+							class="hit"
+							?disabled=${item.disabled}
+							@click=${() => {
+								this.#foldMenu();
+								item.run();
+							}}
+						>
+							<hex-icon class="glyph" name=${item.icon}></hex-icon>
+							<span class="label">${item.label}</span>
+						</button>
+					</div>
+				</div>`;
+			})}
+			<div class="petal center" style="left:${p.x}px;top:${p.y}px;--s:${p.size}px">
+				<div class="cell">
+					${hexFrame()}
+					<button class="hit" @click=${this.#foldMenu}>
+						<hex-icon class="glyph" name=${this.icon || nothing}></hex-icon>
+						<span class="label">${this.label}</span>
+						<span class="state">${t('close')}</span>
+					</button>
+				</div>
+			</div>
+		</dialog>`;
 	}
 
 	/** The level to draw (real state and set point, 0–100); undefined: a plain cell. */
@@ -553,6 +679,11 @@ export class HexDevice extends EriaWidget {
 	 */
 	protected updated(changed: PropertyValues<this>) {
 		super.updated(changed);
+		const radial = this.dialog('radial');
+		if (changed.has('menu') && this.menu && radial && !radial.open) {
+			radial.showModal();
+			radial.querySelector<HTMLElement>('.petal:not(.center) .hit:enabled, .petal.center .hit')?.focus();
+		}
 		const lit = this.#on;
 		if (lit === this.#lit) return;
 		this.#lit = lit;
@@ -575,21 +706,28 @@ export class HexDevice extends EriaWidget {
 				style=${aspect.colour ? `--cat: ${aspect.colour}` : nothing}
 				part="cell"
 				aria-busy=${this.sending ? 'true' : nothing}
+				@pointerdown=${this.#gestures.down}
+				@pointerup=${this.#gestures.up}
+				@pointercancel=${this.#gestures.up}
+				@pointerleave=${this.#gestures.up}
+				@click=${this.#gestures.click}
+				@contextmenu=${this.#gestures.context}
+				@keydown=${this.#gestures.key}
 			>
-				${hexFrame(gauge)}${control}${this.details ? this.renderHandle() : nothing}
+				${hexFrame(gauge)}${control}${this.#items().length ? this.renderHandle() : nothing}
 				${this.viewonly ? html`<span class="badge lock" aria-hidden="true"><hex-icon name="lock"></hex-icon></span>` : nothing}
 				${this.failed || warn ? html`<span class="badge ${this.failed ? '' : 'warn'}" aria-hidden="true">!</span>` : nothing}
 			</div>
-			${this.details ? this.renderDetail() : nothing}`;
+			${this.details ? this.renderDetail() : nothing}${this.#renderMenu()}`;
 	}
 
 	/**
-	 * "Details" button on the bottom vertex (no long-press: A11Y-DECISIONS).
-	 * Visible verb + hidden name; opens the full-screen detail (renderDetail).
+	 * « Options » button on the bottom vertex (DESIGN.md, control hexagon, point 4): the visible
+	 * way to the radial menu, whose « Détails » opens the full-screen detail (renderDetail).
 	 */
 	protected renderHandle(): TemplateResult {
-		return html`<button class="handle" @click=${() => this.dialog('detail')?.showModal()}>
-			<span aria-hidden="true">···</span><span class="vh">${m.details()} ${this.label}</span>
+		return html`<button class="handle" aria-haspopup="dialog" aria-expanded=${this.menu ? 'true' : 'false'} @click=${this.#openMenu}>
+			<span aria-hidden="true">···</span><span class="vh">${t('options')} ${this.label}</span>
 		</button>`;
 	}
 

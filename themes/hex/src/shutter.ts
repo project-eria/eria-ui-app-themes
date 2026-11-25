@@ -1,5 +1,5 @@
 import { html } from '/_sdk/eria-widgets.js';
-import { HexDevice, type Gauge } from './base';
+import { HexDevice, type Gauge, type RadialItem } from './base';
 import { chips, detailDialog, rangeControl } from './detail';
 import { m, t } from './i18n';
 
@@ -40,6 +40,18 @@ export class HexShutter extends HexDevice {
 		const p = this.#position();
 		if (!this.online || p === undefined) return undefined;
 		return p <= 0 ? 'closed' : p >= 100 ? 'open' : 'mid';
+	}
+
+	/** Radial menu: closed (l), open (ur), half way (lr) with a position, stop (r). */
+	protected radial(): RadialItem[] {
+		const off = this.locked;
+		const items: RadialItem[] = [
+			{ at: 'l', label: t('close'), icon: 'window-shutter', run: () => this.act('close'), disabled: off },
+			{ at: 'ur', label: t('open'), icon: 'window-shutter-open', run: () => this.act('open'), disabled: off },
+			{ at: 'r', label: t('stop'), icon: 'stop', run: () => this.act('stop'), disabled: off }
+		];
+		if (this.#hasPosition) items.push({ at: 'lr', label: t('half'), icon: 'arrow-collapse-vertical', run: () => this.act('setPosition', 50), disabled: off });
+		return items;
 	}
 
 	/** Real: the opening; set point: a position asked for, else open (100) or closed (0). */

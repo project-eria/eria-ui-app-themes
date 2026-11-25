@@ -1,5 +1,5 @@
 import { html, nothing } from '/_sdk/eria-widgets.js';
-import { HexDevice, type Gauge } from './base';
+import { HexDevice, type Gauge, type RadialItem } from './base';
 import { detailDialog } from './detail';
 import { m, t } from './i18n';
 
@@ -33,6 +33,16 @@ export class HexSwitch extends HexDevice {
 	protected signal() {
 		const value = this.values[this.property ?? 'on'];
 		return this.online && typeof value === 'boolean' ? (value ? 'on' : 'off') : undefined;
+	}
+
+	/** Radial menu: off (l), on (ur). */
+	protected radial(): RadialItem[] {
+		const value = this.values[this.property ?? 'on'];
+		const off = this.locked || typeof value !== 'boolean';
+		return [
+			{ at: 'l', label: t('deactivate'), icon: 'power', run: () => this.#flip(true), disabled: off || value === false },
+			{ at: 'ur', label: t('activate'), icon: 'power-on', run: () => this.#flip(false), disabled: off || value === true }
+		];
 	}
 
 	/** On = full, off = empty; the set point is the value asked for (a write, or toggle's opposite). */
