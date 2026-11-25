@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from '/_sdk/eria-widgets.js';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { CATEGORIES, type HexCategory } from './index';
+import { openDetail } from './detail-play';
 import { failing, mockThing, toggle } from './mock-thing';
 
 interface Args {
@@ -118,15 +119,13 @@ export const Categories: Story = {
 		</div>`
 };
 
-/** "Details" button (no long-press): opens the generic full-screen detail. */
+/** « ⋮ » (Options, named with the device), then « Détails »: the generic full-screen detail. */
 export const AvecDetails: Story = {
 	args: { details: true, on: true },
 	play: async ({ canvasElement }) => {
 		const el = canvasElement.querySelector('hex-switch')!;
 		await el.updateComplete;
-		const handle = el.shadowRoot!.querySelector<HTMLButtonElement>('.handle')!;
-		await expect(handle).toHaveAccessibleName(/Plafonnier/);
-		await userEvent.click(handle);
-		await expect(el.shadowRoot!.querySelector('dialog')).toHaveAttribute('open');
+		await expect(el.shadowRoot!.querySelector('.handle')).toHaveAccessibleName(/Options Plafonnier/);
+		await openDetail(canvasElement, 'hex-switch');
 	}
 };

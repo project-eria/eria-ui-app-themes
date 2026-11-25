@@ -15,6 +15,23 @@ export type HexCategory = (typeof CATEGORIES)[number];
 
 const HEX_H = 115.47; // height of HEX_VIEWBOX
 
+/*
+ * The break of the outline in the middle of the right flank, where « ⋮ » sits, alone or with the
+ * other notches (padlock top left, « ! » top right). Same units as below (1 viewBox unit = 1cqi,
+ * perimeter 330.4): the right flank's middle is at 75.25, the break 63.98 to 86.52.
+ * `when`: the state that shows it (hover, focus); never while a command dashes the outline.
+ */
+function menuNotch(when: string): string {
+	const cell = `.menuable${when}:not(.sending, .moving, .offline)`;
+	return `
+	${cell} > .frame path { stroke-dasharray: 63.98cqi 22.54cqi 243.88cqi; }
+	:host([failed]) ${cell} > .frame path, ${cell}.warn > .frame path { stroke-dasharray: 8.91cqi 22.54cqi 32.53cqi 22.54cqi 243.88cqi; }
+	${cell}.ro > .frame path { stroke-dasharray: 63.98cqi 22.54cqi 197.83cqi 22.54cqi 23.51cqi; }
+	:host([failed]) ${cell}.ro > .frame path, ${cell}.ro.warn > .frame path {
+		stroke-dasharray: 8.91cqi 22.54cqi 32.53cqi 22.54cqi 197.83cqi 22.54cqi 23.51cqi;
+	}`;
+}
+
 /** The six neighbours of the radial menu; an option is always at the same one (DESIGN.md, point 4):
  * ur = all the way (on, open, 100 %), l = off / closed, lr = a step (30 %, half way),
  * r = stop, ll = Détails, ul = free. */
@@ -177,8 +194,9 @@ export const hexStyles = css`
 	.frame .gauge {
 		fill: color-mix(in oklab, var(--eria-ink, CanvasText) 16%, var(--eria-hex-surface, Canvas));
 	}
+	/* 16 %, as a lit cell: the secondary text keeps ≥ 4.5:1 on it (REPORT.md, 0.10.0). */
 	.lit .frame .gauge {
-		fill: color-mix(in oklab, var(--cat) 34%, var(--eria-hex-surface, Canvas));
+		fill: color-mix(in oklab, var(--cat) 16%, var(--eria-hex-surface, Canvas));
 	}
 	.frame .setpoint {
 		stroke: var(--cat);
@@ -364,36 +382,56 @@ export const hexStyles = css`
 		block-size: 100%;
 	}
 
-	/* "Details" handle: a 44 px target astride the bottom vertex, above the hit area. */
+	/*
+	 * « ⋮ » (Options, the radial menu) in a notch of the right flank, as the padlock and the « ! »
+	 * in the top flanks: the outline breaks in the flank's middle and the dots sit in the break,
+	 * away from the text (Cédric, 2026-11-25). Shown on hover and while the cell has the focus;
+	 * always where there is no hover (touch screens), where it is the visible way to the menu
+	 * beside the long press. The button is a transparent 24 × 44 px target centred on the flank.
+	 */
 	.handle {
 		appearance: none;
 		position: absolute;
-		inset-block-end: -1.375rem;
-		inset-inline-start: 50%;
-		translate: -50% 0;
+		inset-block-start: 50%;
+		inset-inline-start: 98.8%;
+		translate: -50% -50%;
 		box-sizing: border-box;
-		inline-size: 2.75rem;
+		inline-size: 1.5rem;
 		block-size: 2.75rem;
 		margin: 0;
 		padding: 0;
-		border: 1.5px solid var(--eria-hex-edge, GrayText);
-		border-radius: 50%;
-		background: var(--eria-hex-surface, Canvas);
+		border: 1.5px solid transparent;
+		border-radius: 999px;
+		background: none;
 		color: var(--eria-ink, CanvasText);
 		font: inherit;
+		font-size: 1.1rem;
 		font-weight: 700;
 		line-height: 1;
 		cursor: pointer;
+		opacity: 0;
 	}
-	.lit .handle {
-		border-color: var(--cat);
+	.cell:hover .handle,
+	.cell:focus-within .handle {
+		opacity: 1;
 	}
+	@media (hover: none) {
+		.handle {
+			opacity: 1;
+		}
+	}
+	/* Hovered itself: its border and a surface, so the dots read as a button. */
 	.handle:hover {
+		border-color: var(--eria-hex-edge, GrayText);
 		background: var(--eria-hex-surface-hover, Canvas);
 	}
 	.handle:focus-visible {
 		outline: var(--eria-focus-width, 3px) solid var(--eria-focus, Highlight);
-		outline-offset: 2px;
+		outline-offset: 0;
+	}
+	${unsafeCSS(menuNotch(':is(:hover, :focus-within)'))}
+	@media (hover: none) {
+		${unsafeCSS(menuNotch(''))}
 	}
 	.vh {
 		position: absolute;
@@ -712,14 +750,14 @@ export class HexDevice extends EriaWidget {
 	#foldMenu = () => this.dialog('radial')?.close();
 
 	/* Long press (touch), right click, the Menu key or Shift+F10 open the menu: shortcuts of the
-	   visible « ··· » button (DESIGN.md, point 4). */
+	   visible « ⋮ » button (DESIGN.md, point 4). */
 	#gestures = {
 		down: (e: PointerEvent) => {
 			if (e.button !== 0 || !(e.target as Element).closest('.hit')) return;
 			this.#release();
 			this.#startY = e.clientY;
 			if (this.confirm && !this.locked) {
-				// Guarded: the hold arms it; no grab, no long press (« ··· » opens the menu).
+				// Guarded: the hold arms it; no grab, no long press (« ⋮ » opens the menu).
 				this.#viaPointer = true;
 				this.#startArming();
 				return;
@@ -947,7 +985,7 @@ export class HexDevice extends EriaWidget {
 		const gauge = measured && this.dragValue !== undefined ? { ...measured, target: this.dragValue } : measured;
 		const phase = this.failed ? '' : this.sending ? 'sending' : gauge?.target !== undefined ? 'moving' : '';
 		return html`<div
-				class="cell breathe ${aspect.kind === 'neutral' ? '' : 'lit'} ${warn ? 'warn' : ''} ${this.viewonly ? 'ro' : ''} ${gauge ? 'gauged' : ''} ${phase} ${this.online ? '' : 'offline'}"
+				class="cell breathe ${aspect.kind === 'neutral' ? '' : 'lit'} ${warn ? 'warn' : ''} ${this.viewonly ? 'ro' : ''} ${gauge ? 'gauged' : ''} ${phase} ${this.online ? '' : 'offline'} ${this.#items().length ? 'menuable' : ''}"
 				style=${aspect.colour ? `--cat: ${aspect.colour}` : nothing}
 				part="cell"
 				aria-busy=${this.sending ? 'true' : nothing}
@@ -1014,7 +1052,7 @@ export class HexDevice extends EriaWidget {
 	 */
 	protected renderHandle(): TemplateResult {
 		return html`<button class="handle" aria-haspopup="dialog" aria-expanded=${this.menu ? 'true' : 'false'} @click=${this.#openMenu}>
-			<span aria-hidden="true">···</span><span class="vh">${t('options')} ${this.label}</span>
+			<span aria-hidden="true">⋮</span><span class="vh">${t('options')} ${this.label}</span>
 		</button>`;
 	}
 

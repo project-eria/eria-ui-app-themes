@@ -142,3 +142,14 @@ corners rounded by 8 %. A lit cell mixes 16 % of its colour into the surface, as
   | Primary button text in the panels (accent = muted grey) | #0b0f1a | #a8b3bb | 8.96:1 | 4.5:1 | ✅ |
 - [x] **Axe-Core** on « Hex/Hexagones/Signaler » (wcag2a/aa, wcag21a/aa, wcag22aa, 2026-11-25): **0 violations**.
 - [ ] **Not checked:** the « Signaler » fields in the app's settings panel and their preview, VoiceOver, the Tauri window (eria-dummy); `shape()` in the WebKitGTK of the Linux terminals (the sharp polygon is the fallback).
+
+## Control hexagon (0.11.0, 2026-11-25)
+Light, switch and shutter: the fill rises to the real level, the set point (pushed by
+eria-ui-server) is a coloured outline and a dashed line with « 30 → 70 % », a sending command a
+marching dashed outline; « Sans réponse » / « Refusé » with their hint; offline dimmed and
+dotted; the « ⋮ » button opens a radial menu; drag after a hold; guarded action
+([A11Y-DECISIONS.md](A11Y-DECISIONS.md), 2026-11-25).
+- [x] **Behaviour in Storybook** (« Volets › En mouvement », « Volets › Action gardée », Chromium, 2026-11-25): sending → set point and « 25 → 100 % » → reached; radial menu at its six fixed places, first focus on the first enabled option, Esc / outside / centre fold it and the focus goes back; long press, right click, Shift+F10 open it, the release after a long press toggles nothing; a drag after 250 ms sets the level, a sooner move sends nothing, ↓ steps by 10 %; a hold released early sends nothing, a full hold sends once after « Envoi dans 5 s », Enter opens the confirmation (focus on « Annuler »), « Annuler » cancels and gives the focus back. Also tried in the Tauri app on eria-dummy by Cédric.
+- [x] **Contrast:** the gauge's fill mixes 16 % of the colour, as a lit cell (the text pairs above hold); a Neutre gauge mixes 16 % of the ink, as the white swatch. The set point outline and line use the Actif swatches (≥ 3:1 above), the hold ring the attention orange (7.57 / 5.89:1), the failures the danger red as before.
+- [x] **« ⋮ » in the right flank's notch** (Storybook « Pages › Nid › Connecté », 2026-11-25): hidden at rest, shown with its break of the outline on hovering a cell, alone or with the padlock's break; always shown in the phone emulation (`hover: none`); target 24 × 44 px, its dots in ink on the backdrop (≥ 11:1).
+- [ ] **Not checked:** axe on the new stories, VoiceOver, a real touch screen (the drag's scroll lock once grabbed).

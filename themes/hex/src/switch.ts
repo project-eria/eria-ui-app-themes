@@ -50,7 +50,7 @@ export class HexSwitch extends HexDevice {
 		const name = this.property ?? 'on';
 		const value = this.values[name];
 		if (typeof value !== 'boolean') return undefined;
-		const asked = this.setpoints[name];
+		const asked = this.setpoints?.[name]; // absent before app 0.5.0
 		return { real: value ? 100 : 0, target: typeof asked === 'boolean' ? (asked ? 100 : 0) : undefined, percent: false };
 	}
 

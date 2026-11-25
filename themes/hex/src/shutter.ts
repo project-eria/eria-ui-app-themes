@@ -63,7 +63,7 @@ export class HexShutter extends HexDevice {
 	protected gauge(): Gauge | undefined {
 		const real = this.#position();
 		if (real === undefined) return undefined;
-		const { position, open } = this.setpoints;
+		const { position, open } = this.setpoints ?? {}; // absent before app 0.5.0
 		const target = typeof position === 'number' ? position : typeof open === 'boolean' ? (open ? 100 : 0) : undefined;
 		return { real, target, percent: this.#hasPosition };
 	}

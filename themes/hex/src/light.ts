@@ -80,7 +80,7 @@ export class HexLight extends HexDevice {
 		const dimmable = this.#isDimmable;
 		const level = this.#level();
 		const full = dimmable && level ? level : 100;
-		const { brightness, on: asked } = this.setpoints;
+		const { brightness, on: asked } = this.setpoints ?? {}; // absent before app 0.5.0
 		const target = typeof brightness === 'number' ? brightness : typeof asked === 'boolean' ? (asked ? full : 0) : undefined;
 		return { real: on ? full : 0, target, percent: dimmable };
 	}
