@@ -97,3 +97,43 @@ gets one of four aspects. Built in 0.10.0: one list per state, « Signaler · <s
   cell's width (`HEX_RADIUS` in geometry.ts): the SVG outline is `HEX_PATH`, the hit areas and
   images are clipped by `HEX_SHAPE` (CSS `shape()`), with the sharp `HEX_CLIP` as fallback
   where `shape()` is unknown; the sign-in page does the same in `login.css`.
+
+## Control hexagon (board 2026-11-25, not built yet)
+
+Mockup: Storybook « Hex › Maquettes › Hexagone de contrôle » (`src/control-mockup.ts`, not
+shipped). Three pieces of information on a variable hexagon: the **outline** is the set point
+(what was asked), the **fill** is the real state (what the device does), a **dashed level line**
+shows the set point until the real state reaches it; text « 70 % » at rest, « 30 → 70 % » on
+the way. Variants: toggle, bounded number (fill), guarded action.
+
+Decided with Cédric, point by point, against the rules above:
+
+1. **Colour only while a command is on its way.** Sent, received, transition: coloured outline
+   (the element's Actif colour). At rest (effective) the outline is neutral again; the fill
+   alone tells the level, so a calm house stays near monochrome.
+2. **The fill always tells the real level.** « Signaler » only picks its tint: Actif = the
+   element's colour, Neutre = a light grey; off = no fill.
+3. **Dashes.** Sent = a coloured dash that marches along the outline (still without motion);
+   unavailable = still, light dots, as an offline camera. The dashes keep meaning « not there
+   (yet) ».
+4. **Radial menu (six neighbours, fixed places).** Opened by a visible « Options » button
+   astride the bottom vertex (where « Détails » is); long press, right click and the Menu key
+   (Shift+F10) are shortcuts. « Détails » (the full-screen detail) becomes one of the six
+   options, always at the same place. Replaces the 2026-10-10 « no long press » decision
+   (A11Y-DECISIONS, to update when built).
+5. **Drag after a short hold.** A finger that moves at once scrolls the nest; holding ~250 ms
+   (the hexagon grows a little) then dragging sets the value. Single-pointer equivalents: the
+   radial menu's steps and the detail's slider; keyboard: arrows.
+6. **Failure by cause.** « Sans réponse » (no answer): a touch sends the same set point again;
+   « Refusé » (rights): a touch does nothing, the hexagon says « Droits requis ». The toast
+   stays for the full message.
+7. **Guarded action.** Finger and mouse: hold 1.2 s (a progress ring on the outline), releasing
+   early sends nothing, then « Envoi dans 5 s · Annuler ». Keyboard and screen readers: the
+   usual confirmation dialog, then the same 5 s. A terminal option will force the dialog
+   (motor needs). Replaces « Confirmer avant d'agir » for these actions.
+8. **Data.**
+   - Set point: kept by **eria-ui-server**, which relays every command of the apps: the last
+     set point of a property is pushed to every terminal until the real state reaches it (or a
+     delay). A command from an automation or a wall switch has none: the real state only.
+   - Mode label (Manuel / Auto / IA, « IA jusqu'à 22 h »): drawn by the hexagon but hidden
+     until a service says who controls the device and until when (automations, the future IA).
