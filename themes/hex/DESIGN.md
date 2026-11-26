@@ -170,7 +170,14 @@ Decided with Cédric, point by point:
    (no petals).
 3. **No sorting by usage.** Lists and pins decide everything; the personal zone shows the
    person's favourites in their own order.
-4. **Identification and visibility (public, foyer, privé): open** — to be asked again.
+4. **Identification and visibility.** Each way of knowing who is there declares a **trust level**,
+   so others can be added later (phone nearby, voice) without changing the rest. Built: the
+   session on one's phone (sure), **avatar + PIN** on a shared terminal (sure), **avatar touched**
+   (likely). Three trust levels, three visibilities: sure → public + foyer + privé; likely →
+   public + foyer; weak → public. A shared screen closes the layer by itself (20 s), even when
+   sure. Each kind of personal element has a default level and a minimum the person may raise
+   but never lower: shortcut, scene: public (min public); one's room: foyer (min public); message
+   counter: foyer (min foyer); message contents: privé (min privé); agenda detail: privé (min foyer).
 5. **Switching.** A new context must hold 2 min before it is shown (an incident at once); the
    switch then waits for the screen at rest (no touch for a few seconds) and is visible. One
    button, « Ignorer le contexte pendant x minutes », sets aside every house context and goes back
