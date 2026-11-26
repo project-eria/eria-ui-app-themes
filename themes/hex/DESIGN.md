@@ -145,3 +145,37 @@ Decided with Cédric, point by point, against the rules above:
      delay). A command from an automation or a wall switch has none: the real state only.
    - Mode label (Manuel / Auto / IA, « IA jusqu'à 22 h »): drawn by the hexagon but hidden
      until a service says who controls the device and until when (automations, the future IA).
+
+## Pages chosen by the context (board 2026-11-26, not built yet)
+
+Mockup: Storybook « Hex › Maquettes › Pages par contexte » (`src/context-mockup.ts`, not shipped).
+The home page of a terminal profile reconfigures itself with the situation and the person there,
+on one grid (the nest); the context changes what the cells hold, never the grid. Most of it is the
+app's and the server's (rules, zones, placement), Hex draws it.
+
+Decided with Cédric, point by point:
+
+1. **Priority.** Incident (the server's alert, immediate, never overridden) > the house's explicit
+   contexts (Absence, Nuit, Invités…, from manager-contexts), **ordered by an adjustable priority**,
+   and **combinations** of contexts active together (« Absence + Nuit ») which win over each one
+   alone > time (Matin, Soirée) > the default page. A person's role is not a page: a guest gets
+   the padlocks of their rights on any page. Presence chooses the personal layer, not the page.
+2. **Zones and automatic placement.** The page defines zones of cells: *fixed* (always shown),
+   *context* (their content changes), *personal* (the layer). Each context (or combination) lists
+   the elements to show. The first time an element is shown it takes the first free cell of its
+   zone from the centre; that cell is **remembered in the page** (the same on every terminal of
+   the profile) and taken again in every context where the element comes back. The editor's
+   « Déplacer » pins an element to a cell. A zone with more elements than cells **grows** onto
+   neighbouring cells up to a limit, then a « +n » hexagon **opens a new nest** with the rest
+   (no petals).
+3. **No sorting by usage.** Lists and pins decide everything; the personal zone shows the
+   person's favourites in their own order.
+4. **Identification and visibility (public, foyer, privé): open** — to be asked again.
+5. **Switching.** A new context must hold 2 min before it is shown (an incident at once); the
+   switch then waits for the screen at rest (no touch for a few seconds) and is visible. One
+   button, « Ignorer le contexte pendant x minutes », sets aside every house context and goes back
+   to the base page (an incident still takes over).
+6. **Absence and the fixed terminals inside:** by the rights — the « Absents » state in eria-auth
+   withdraws their commands (not only the display) and the screen sleeps « Maison en absence ».
+   **Nuit** is a context like the others (few elements); the centre follows the same rule in every
+   context (the logo today; the « Tout va bien » sign of life, when it comes, everywhere).
