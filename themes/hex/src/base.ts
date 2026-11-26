@@ -563,6 +563,7 @@ export class HexDevice extends EriaWidget {
 		details: { type: Boolean },
 		options: { attribute: false },
 		failed: { reflect: true },
+		can: { attribute: false },
 		menu: { state: true },
 		grabbed: { type: Boolean, reflect: true },
 		dragValue: { state: true },
@@ -587,6 +588,8 @@ export class HexDevice extends EriaWidget {
 	 * out, unreachable: a touch sends it again) or « failed »; set on `eria-error`, cleared by
 	 * hex-toasts when its message is closed, or by a retry. */
 	declare failed: 'refused' | 'noAnswer' | 'failed' | undefined;
+	/** The person's rights on the Thing (from the app); absent: unknown, everything shown. */
+	declare can: { read?: string[]; write?: string[]; invoke?: string[] } | undefined;
 	/** The radial menu is open. */
 	declare menu: boolean;
 	/** Held long enough: a vertical drag now sets the level (the cell grows a little). */
@@ -875,6 +878,15 @@ export class HexDevice extends EriaWidget {
 		</dialog>`;
 	}
 
+	/**
+	 * May command but not read the state (a guest who opens the gate without seeing it): the
+	 * commands stay, the cell says « État non visible », no gauge nor set point.
+	 */
+	protected get unreadable(): boolean {
+		const watched = this.watched(); // none: an action without state, nothing to hide
+		return !!this.can?.read && watched.length > 0 && !watched.some((p) => this.can!.read!.includes(p));
+	}
+
 	/** The level to draw (real state and set point, 0–100); undefined: a plain cell. */
 	protected gauge(): Gauge | undefined {
 		return undefined;
@@ -910,7 +922,9 @@ export class HexDevice extends EriaWidget {
 
 	/** The state to show: the failure while it is marked, else the reason of an Attention. */
 	protected shownState(state: string): string {
-		return this.failed ? t(this.failed) : (this.reason(state) ?? this.towards(state));
+		if (this.failed) return t(this.failed);
+		if (this.unreadable && this.online) return t('unreadable');
+		return this.reason(state) ?? this.towards(state);
 	}
 
 	/** Deny shake, 450 ms; skipped when reduced motion is asked. */
@@ -981,7 +995,7 @@ export class HexDevice extends EriaWidget {
 		this.#on = on;
 		const aspect = this.signal() ? this.aspect() : { kind: on ? 'active' : 'neutral', colour: '' };
 		const warn = aspect.kind === 'attention';
-		const measured = this.online ? this.gauge() : undefined;
+		const measured = this.online && !this.unreadable ? this.gauge() : undefined;
 		const gauge = measured && this.dragValue !== undefined ? { ...measured, target: this.dragValue } : measured;
 		const phase = this.failed ? '' : this.sending ? 'sending' : gauge?.target !== undefined ? 'moving' : '';
 		return html`<div

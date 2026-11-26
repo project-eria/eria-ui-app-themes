@@ -108,7 +108,7 @@ export class HexShutter extends HexDevice {
 		const open = (p ?? 0) > 0;
 		return this.renderCell(
 			open,
-			html`<button class="hit" ?disabled=${this.locked || p === undefined} @click=${() => this.act(open ? 'close' : 'open')}>
+			html`<button class="hit" ?disabled=${this.locked || (p === undefined && !this.unreadable)} @click=${() => this.act(open ? 'close' : 'open')}>
 				${this.renderFace(this.#state())}<span class="vh">, ${open ? t('closeVerb') : t('openVerb')}</span>
 			</button>`
 		);

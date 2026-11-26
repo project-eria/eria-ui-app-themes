@@ -138,7 +138,7 @@ export class HexLight extends HexDevice {
 				class="hit"
 				role="switch"
 				aria-checked=${on ? 'true' : 'false'}
-				?disabled=${this.locked || typeof value !== 'boolean'}
+				?disabled=${this.locked || (typeof value !== 'boolean' && !this.unreadable)}
 				@click=${() => this.act('toggle')}
 			>
 				${this.renderFace(this.#state())}

@@ -672,7 +672,7 @@ export class HexRoom extends LitElement {
 			drawn ??
 			html`<div class="cell gone">
 				${hexFrame()}
-				<div class="hit"><span class="label">${e.name}</span><span class="state">${e.reason === 'missing' ? t('missing') : t('unshown')}</span></div>
+				<div class="hit"><span class="label">${e.name}</span><span class="state">${e.reason === 'missing' ? t('missing') : e.reason === 'denied' ? t('denied') : t('unshown')}</span></div>
 			</div>`;
 		const anchored = anchorOf(e.options?.cell) !== null;
 		return html`<div class="slot" data-id=${e.id} style="--c:${this.#color(e)}">

@@ -451,7 +451,7 @@ export class HexNest extends LitElement {
 					${hexFrame()}
 					<div class="hit">
 						<span class="label">${e.name}</span>
-						<span class="state">${e.reason === 'missing' ? t('missing') : t('unshown')}</span>
+						<span class="state">${e.reason === 'missing' ? t('missing') : e.reason === 'denied' ? t('denied') : t('unshown')}</span>
 					</div>
 				</div>
 			</div>`;
