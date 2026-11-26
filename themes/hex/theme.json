@@ -10,7 +10,7 @@
 	"icons": "hex-icon",
 	"aspects": [{ "id": "nuit", "name": "Nuit", "css": "aspects/nuit.css", "scheme": "dark" }],
 	"pages": [
-		{ "tag": "hex-nest", "layout": "nid", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "format": "hex" },
+		{ "tag": "hex-nest", "layout": "nid", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "format": "hex", "rules": true },
 		{ "tag": "hex-room", "layout": "piece", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "options": ["zone", "layer"], "format": "hex" },
 		{ "tag": "hex-cameras", "layout": "cameras", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "format": "hex" }
 	],

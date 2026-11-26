@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues, widget, type ThemeElement, type Notice } from '/_sdk/eria-widgets.js';
 import { hexFrame, hexStyles } from './base';
 import { backdropStyles } from './backdrop';
-import { HEX_CLIP, HEX_SHAPE, HEX_RATIO, axialToPixel, coveredCells, fit, place, ringOf, ringsOf, spiral, type Cell } from './geometry';
+import { HEX_CLIP, HEX_SHAPE, HEX_RATIO, axialToPixel, coveredCells, fit, inRule, place, placeByRules, ringOf, ringsOf, spiral, type Cell } from './geometry';
 import { t } from './i18n';
 import './account';
 import './logo';
@@ -9,6 +9,8 @@ import './notices';
 
 const GAP = 0.06; // gap between cells, in cell widths
 const MAX_RINGS = 4;
+/** Beyond this many rings, the rule's last elements go into a « +n » cell that opens a nest of them. */
+const LIMIT = 3;
 
 /** Cells an element's widget takes: `static cells = 2` on its class (hex-camera), else one. */
 const cellsOf = (e: ThemeElement): number => (customElements.get(e.spec?.tag ?? '') as { cells?: number } | undefined)?.cells ?? 1;
@@ -38,7 +40,10 @@ export class HexNest extends LitElement {
 		session: { attribute: false },
 		pages: { attribute: false },
 		editing: { type: Boolean, reflect: true },
+		rule: {},
+		nested: { type: Boolean },
 		notices: { attribute: false },
+		moreOpen: { state: true },
 		size: { state: true },
 		selected: { state: true },
 		status: { state: true }
@@ -191,6 +196,39 @@ export class HexNest extends LitElement {
 				inset-inline-start: max(1rem, env(safe-area-inset-left));
 				z-index: 1;
 			}
+			/* « +n »: the rule's elements beyond the limit, in a nest over the page. */
+			dialog.more {
+				position: fixed;
+				inset: 0;
+				inline-size: 100%;
+				block-size: 100%;
+				max-inline-size: none;
+				max-block-size: none;
+				margin: 0;
+				padding: 0;
+				border: 0;
+				background: var(--eria-hex-backdrop, var(--eria-bg, Canvas));
+				color: inherit;
+			}
+			dialog.more .back {
+				position: absolute;
+				inset-block-start: max(1rem, env(safe-area-inset-top));
+				inset-inline-start: max(1rem, env(safe-area-inset-left));
+				z-index: 2;
+				min-block-size: 2.75rem;
+				padding: 0 1.1rem;
+				border: 1.5px solid var(--eria-hex-edge, GrayText);
+				border-radius: 999px;
+				background: var(--eria-hex-surface, Canvas);
+				color: inherit;
+				font: inherit;
+				font-weight: 700;
+				cursor: pointer;
+			}
+			dialog.more .back:focus-visible {
+				outline: var(--eria-focus-width, 3px) solid var(--eria-focus, Highlight);
+				outline-offset: 2px;
+			}
 			.hintbar {
 				position: absolute;
 				inset-inline: 0;
@@ -245,6 +283,15 @@ export class HexNest extends LitElement {
 	declare session: { signedIn: boolean; name: string; level: number } | undefined;
 	declare pages: { id: string; title: string }[];
 	declare editing: boolean;
+	/**
+	 * The rule shown (CONTEXT-PAGES-DESIGN §3): the page places every element for every rule at once
+	 * (same cells in every context, shared by elements never shown together) and shows this rule's;
+	 * in edit mode the rule previewed, 'all' giving each element its own cell to set them.
+	 */
+	declare rule: string;
+	/** The nest « +n » opens: no account, orbit, notices nor toasts of its own. */
+	declare nested: boolean;
+	declare moreOpen: boolean;
 	/** Notifications for the person on the terminal (THEMES.md), newest first. */
 	declare notices: Notice[];
 	declare size: number;
@@ -261,12 +308,19 @@ export class HexNest extends LitElement {
 	/** Widgets kept across renders: a new element would replay its entrance and follow its Thing again. */
 	#widgets = new Map<string, HTMLElement>();
 	#rings = 1;
+	/** The rule's elements beyond LIMIT rings, and the cell of their « +n ». */
+	#more: { cell: Cell; elements: ThemeElement[] } | null = null;
+	/** The elements shown under the rule. */
+	#shown: ThemeElement[] = [];
 
 	constructor() {
 		super();
 		this.elements = [];
 		this.pages = [];
 		this.editing = false;
+		this.rule = 'default';
+		this.nested = false;
+		this.moreOpen = false;
 		this.notices = [];
 		this.size = 128;
 		this.selected = null;
@@ -298,10 +352,18 @@ export class HexNest extends LitElement {
 			for (const id of this.#widgets.keys()) if (!ids.has(id)) this.#widgets.delete(id);
 		}
 		if (changed.has('notices') && !changed.has('elements') && !changed.has('editing')) this.#fit();
-		if (changed.has('elements') || changed.has('editing')) {
-			this.#placed = place(this.elements.map((e) => ({ id: e.id, cell: e.options?.cell, cells: cellsOf(e) })));
-			// In edit mode one more ring, for room to move into.
-			this.#rings = Math.min(MAX_RINGS, ringsOf(this.#covered().map(([, c]) => c)) + (this.editing ? 1 : 0));
+		if (changed.has('elements') || changed.has('editing') || changed.has('rule')) {
+			const all = this.elements.map((e) => ({ id: e.id, cell: e.options?.cell, cells: cellsOf(e), rules: e.rules }));
+			const own = this.editing && this.rule === 'all'; // « Aperçu : toutes »: one cell each
+			const full = own ? place(all) : placeByRules(all);
+			this.#shown = own ? this.elements : this.elements.filter((e) => inRule(e, this.rule));
+			const ids = new Set(this.#shown.map((e) => e.id));
+			this.#placed = new Map([...full].filter(([id]) => ids.has(id)));
+			this.#overflow();
+			// The size counts every cell of every rule: the same grid in every context. In edit mode
+			// one more ring, for room to move into.
+			const every = [...full].flatMap(([id, c]) => coveredCells(c, this.#cells(id)));
+			this.#rings = Math.min(MAX_RINGS, Math.min(this.editing ? MAX_RINGS : LIMIT, ringsOf(every)) + (this.editing ? 1 : 0));
 			if (!this.editing) this.selected = null;
 			this.#fit();
 		}
@@ -345,6 +407,63 @@ export class HexNest extends LitElement {
 		const byWidth = w / (n * (1 + GAP) + 0.4);
 		const byHeight = h / ((n - 1) * 0.75 * HEX_RATIO * (1 + GAP) + HEX_RATIO + 0.5);
 		this.size = Math.round(Math.max(5.5 * rem, Math.min(11 * rem, byWidth, byHeight)));
+	}
+
+	/** Beyond LIMIT rings (not in edit mode): those elements go into a « +n » cell, in the first free
+	 * cell within the limit, else in place of the rule's last element, which goes with them. */
+	#overflow() {
+		this.#more = null;
+		if (this.editing || this.nested) return;
+		const beyond = this.#shown.filter((e) => coveredCells(this.#placed.get(e.id)!, cellsOf(e)).some((c) => ringOf(c) > LIMIT));
+		if (!beyond.length) return;
+		for (const e of beyond) this.#placed.delete(e.id);
+		const taken = new Set(this.#covered().map(([, c]) => String(c)));
+		let cell = spiral(LIMIT).find((c) => ringOf(c) > 0 && !taken.has(String(c)));
+		if (!cell) {
+			const order = spiral(LIMIT).map(String);
+			const last = [...this.#placed].filter(([id]) => this.#cells(id) === 1).sort((a, b) => order.indexOf(String(b[1])) - order.indexOf(String(a[1])))[0];
+			cell = last[1];
+			this.#placed.delete(last[0]);
+			beyond.unshift(this.#shown.find((e) => e.id === last[0])!);
+		}
+		const out = new Set(beyond.map((e) => e.id));
+		this.#shown = this.#shown.filter((e) => !out.has(e.id));
+		this.#more = { cell, elements: beyond };
+	}
+
+	/** The « +n » cell, and the nest it opens over the page (a modal dialog, « Retour » closes it). */
+	#renderMore() {
+		const more = this.#more;
+		if (!more) return nothing;
+		const n = more.elements.length;
+		return html`<div class="slot" style=${this.#at(more.cell)}>
+				<div class="cell">
+					${hexFrame()}
+					<button class="hit" aria-haspopup="dialog" aria-expanded=${this.moreOpen ? 'true' : 'false'} @click=${() => this.#openMore()}>
+						<span class="label">+${n}</span>
+						<span class="state">${t('moreElements', { n })}</span>
+					</button>
+				</div>
+			</div>
+			<dialog
+				class="more"
+				aria-label=${t('moreElements', { n })}
+				@close=${() => {
+					this.moreOpen = false;
+					this.renderRoot.querySelector<HTMLElement>(`.slot .hit[aria-haspopup]`)?.focus();
+				}}
+			>
+				<button class="back" @click=${() => this.renderRoot.querySelector<HTMLDialogElement>('dialog.more')?.close()}>${t('back')}</button>
+				${this.moreOpen
+					? html`<hex-nest nested .elements=${more.elements} .rule=${this.rule} .page=${this.page} .pages=${this.pages} .session=${this.session}></hex-nest>`
+					: nothing}
+			</dialog>`;
+	}
+
+	async #openMore() {
+		this.moreOpen = true;
+		await this.updateComplete;
+		this.renderRoot.querySelector<HTMLDialogElement>('dialog.more')?.showModal();
 	}
 
 	#name(id: string) {
@@ -472,20 +591,25 @@ export class HexNest extends LitElement {
 
 	protected render() {
 		const order = spiral(this.#rings).map(String);
-		const elements = [...this.elements].sort(
+		const elements = [...this.#shown].sort(
 			(a, b) => order.indexOf(String(this.#placed.get(a.id))) - order.indexOf(String(this.#placed.get(b.id)))
 		);
 		const taken = new Set(this.#covered().map(([, c]) => String(c)));
 		const free = this.editing ? spiral(this.#rings).filter((c) => !taken.has(String(c))) : [];
 		return html`<h1 class="vh">${this.page?.title ?? ''}</h1>
-			<div class="account" ?inert=${this.editing}><hex-account .session=${this.session}></hex-account></div>
+			${this.nested ? nothing : html`<div class="account" ?inert=${this.editing}><hex-account .session=${this.session}></hex-account></div>`}
 			<div style="--size:${this.size}px;--eria-hex-gap:${this.size * GAP}px">
-				${this.#orbit()}
-				${this.editing ? html`<p class="hintbar" aria-hidden="true">${t('editHint')}</p>` : nothing}
+				${this.nested ? nothing : this.#orbit()}
+				${this.editing
+					? html`<p class="hintbar" aria-hidden="true">
+							${t('editHint')}${this.rule === 'all' && this.elements.some((e) => e.rules) ? html`<br />${t('previewHint')}` : nothing}
+						</p>`
+					: nothing}
 				<div class="slot" style="${this.#at([0, 0])}">
 					<hex-logo class=${this.editing ? 'inert' : ''}></hex-logo>
 				</div>
 				${elements.map((e, i) => this.#element(e, i))}
+				${this.#renderMore()}
 				${free.map(
 					(c) => html`<div class="slot" style=${this.#at(c)}>
 						<button class="free" data-cell=${String(c)} @click=${() => this.#drop(c)}>
@@ -495,10 +619,10 @@ export class HexNest extends LitElement {
 					</div>`
 				)}
 			</div>
-			${this.notices.length && !this.editing
+			${this.notices.length && !this.editing && !this.nested
 				? html`<div class="notices"><hex-notices .notices=${this.notices}></hex-notices></div>`
 				: nothing}
 			<p class="vh" role="status">${this.status}</p>
-			<hex-toasts></hex-toasts>`;
+			${this.nested ? nothing : html`<hex-toasts></hex-toasts>`}`;
 	}
 }

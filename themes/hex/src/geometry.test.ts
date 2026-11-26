@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEX_RATIO, axialToPixel, roundedPath, roundedShape, fit, petalCells, place, ring, ringOf, spiral } from './geometry';
+import { HEX_RATIO, axialToPixel, roundedPath, roundedShape, fit, petalCells, place, placeByRules, ring, ringOf, spiral } from './geometry';
 
 describe('hex geometry', () => {
 	it('uses the pointy-top ratio', () => {
@@ -96,5 +96,53 @@ describe('rounded corners', () => {
 		expect(roundedShape('0,0 10,0 10,20', 2, 10, 20)).toBe(
 			'shape(from 20% 0%, line to 80% 0%, curve to 100% 10% with 100% 0%, line to 100% 90%, curve to 91.06% 91.06% with 100% 100%, line to 8.94% 8.94%, curve to 20% 0% with 0% 0%, close)'
 		);
+	});
+});
+
+describe('placement by rules (CONTEXT-PAGES-DESIGN §2.3)', () => {
+	// The worked example of the design: ring 1 = HG [0,-1], HD [1,-1], D [1,0], BD [0,1], BG [-1,1], G [-1,0].
+	const list = [
+		{ id: 'alarme' },
+		{ id: 'chauffage' },
+		{ id: 'volets', rules: ['morning', 'evening', 'guests'] },
+		{ id: 'cuisine', rules: ['morning'] },
+		{ id: 'ambiance', rules: ['evening', 'guests'] },
+		{ id: 'meteo', rules: ['morning'] },
+		{ id: 'scene', rules: ['evening'] },
+		{ id: 'cameras', rules: ['away'] },
+		{ id: 'portail', rules: ['away'] },
+		{ id: 'simulation', rules: ['away'] },
+		{ id: 'media', rules: ['evening'] },
+		{ id: 'veilleuse', rules: ['night'] },
+		{ id: 'eteindre', rules: ['night'] }
+	];
+	it('shares cells between elements never shown together, the same cells in every context', () => {
+		const placed = placeByRules(list);
+		const at = (id: string) => String(placed.get(id));
+		const first = spiral(1).map(String).filter((c) => c !== '0,0'); // ring 1, in the nest's order
+		expect([at('alarme'), at('chauffage'), at('volets')]).toEqual(first.slice(0, 3)); // fixed first, then by list order
+		// Never shown together: they share (the design's table).
+		expect(at('ambiance')).toBe(at('cuisine')); // evening / morning
+		expect(at('scene')).toBe(at('meteo'));
+		expect(at('cameras')).toBe(at('volets')); // away / morning-evening-guests
+		expect(at('portail')).toBe(at('cuisine'));
+		expect(at('simulation')).toBe(at('meteo'));
+		expect(at('veilleuse')).toBe(at('volets')); // night
+		expect(at('eteindre')).toBe(at('cuisine'));
+		expect(at('media')).toBe(first[5]); // the evening has 6 elements: the whole ring
+		// Shown together: never on the same cell, under any rule.
+		for (const rule of ['default', 'morning', 'evening', 'guests', 'away', 'night']) {
+			const cells = list.filter((e) => !e.rules || e.rules.includes(rule)).map((e) => at(e.id));
+			expect(new Set(cells).size).toBe(cells.length);
+		}
+	});
+	it('keeps a pin, unless an element shown with it holds the cell', () => {
+		const at = placeByRules([
+			{ id: 'a', cell: [1, 0] },
+			{ id: 'b', rules: ['away'], cell: [1, 0] }, // fixed « a » is shown with it: moves
+			{ id: 'c', rules: ['incident'], cell: [1, 0] } // Incident shows only its own: shares
+		]);
+		expect([String(at.get('a')), String(at.get('c'))]).toEqual(['1,0', '1,0']);
+		expect(String(at.get('b'))).not.toBe('1,0');
 	});
 });

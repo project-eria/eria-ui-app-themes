@@ -157,6 +157,54 @@ export function place(elements: { id: string; cell?: unknown; cells?: number }[]
 	return placed;
 }
 
+/** An element as the placement by rules sees it: its pinned cell, its size, the rules it appears in. */
+export interface Placeable {
+	id: string;
+	cell?: unknown;
+	cells?: number;
+	/** The page's rules it appears under (CONTEXT-PAGES-DESIGN §2.2); absent: fixed (every rule but Incident). */
+	rules?: string[];
+}
+
+/** Shown under `rule`: a fixed element under every rule but Incident, which shows only its own. */
+export const inRule = (e: Placeable, rule: string): boolean =>
+	rule === 'incident' ? !!e.rules?.includes('incident') : !e.rules || e.rules.includes(rule);
+
+/**
+ * Places a page's elements for **every rule at once** (CONTEXT-PAGES-DESIGN §2.3): the same
+ * cells in every context. Two elements never shown under the same rule may share a cell. Pinned
+ * ones (`cell`) first, when no element shown with them holds it; then the others in list order,
+ * the fixed ones from ring 1, each in the first cell of the spiral no element shown with it holds.
+ */
+export function placeByRules(elements: Placeable[]): Map<string, Cell> {
+	const rules = ['default', 'incident', ...new Set(elements.flatMap((e) => e.rules ?? []))];
+	const together = (a: Placeable, b: Placeable) => rules.some((r) => inRule(a, r) && inRule(b, r));
+	const placed = new Map<string, Cell>();
+	const holders = new Map<string, Placeable[]>(); // cell → the elements on it
+	const valid = (c: unknown): c is Cell => Array.isArray(c) && c.length === 2 && c.every(Number.isInteger);
+	const fits = (e: Placeable, anchor: Cell) =>
+		coveredCells(anchor, e.cells ?? 1).every((c) => key(c) !== '0,0' && !(holders.get(key(c)) ?? []).some((h) => together(h, e)));
+	const take = (e: Placeable, anchor: Cell) => {
+		placed.set(e.id, anchor);
+		for (const c of coveredCells(anchor, e.cells ?? 1)) holders.set(key(c), [...(holders.get(key(c)) ?? []), e]);
+	};
+	const anchorAt = (e: Placeable, c: Cell): Cell | null => {
+		if (fits(e, c)) return c;
+		const left: Cell = [c[0] - 1, c[1]];
+		return (e.cells ?? 1) === 2 && fits(e, left) ? left : null;
+	};
+	for (const e of elements) {
+		const anchor = valid(e.cell) ? anchorAt(e, e.cell) : null;
+		if (anchor) take(e, anchor);
+	}
+	for (const e of elements.filter((x) => !placed.has(x.id))) {
+		let anchor: Cell | null = null;
+		for (let rings = 1; !anchor; rings++) for (const c of spiral(rings)) if ((anchor = anchorAt(e, c))) break;
+		take(e, anchor);
+	}
+	return placed;
+}
+
 /** Number of rings a set of cells reaches. */
 export const ringsOf = (cells: Iterable<Cell>): number => Math.max(1, ...[...cells].map(ringOf));
 

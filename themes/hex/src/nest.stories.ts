@@ -90,3 +90,41 @@ export const Modification: StoryObj = {
 		></hex-nest>`;
 	}
 };
+
+/** The design's worked example (CONTEXT-PAGES-DESIGN §2.3): elements with the rules they appear in,
+ * no pin; switch the rule: elements never shown together share a cell, the grid keeps its size. */
+const byContext = (): ThemeElement[] => {
+	const light = (id: string, name: string, rules?: string[]): ThemeElement => ({ ...el(id, name, 'hex-light', { thing: mockThing(`urn:${id}`, { on: false }, { toggle }) }), ...(rules ? { rules } : {}) });
+	return [
+		light('alarme', 'Alarme'),
+		light('chauffage', 'Chauffage'),
+		light('volets', 'Volets', ['morning', 'evening', 'guests']),
+		light('cuisine', 'Lumières cuisine', ['morning']),
+		light('ambiance', 'Ambiance', ['evening', 'guests']),
+		light('meteo', 'Météo', ['morning']),
+		light('scene', 'Scène', ['evening']),
+		light('cameras', 'Caméras', ['away']),
+		light('portail', 'Portail', ['away']),
+		light('simulation', 'Simulation', ['away']),
+		light('media', 'Média', ['evening']),
+		light('veilleuse', 'Veilleuse', ['night']),
+		light('eteindre', 'Tout éteindre', ['night'])
+	];
+};
+
+export const ParContexte: StoryObj<{ rule: string }> = {
+	name: 'Par contexte (règles)',
+	args: { rule: 'evening' },
+	argTypes: { rule: { control: 'inline-radio', options: ['default', 'morning', 'evening', 'guests', 'away', 'night'] } },
+	render: (a) =>
+		html`<hex-nest data-hex-aspect="nuit" .page=${{ id: 'maison', title: 'Maison' }} .elements=${byContext()} .rule=${a.rule} .session=${session}></hex-nest>`
+};
+
+/** More elements under a rule than three rings hold: the last ones go into « +n », which opens a nest. */
+export const PlusN: StoryObj = {
+	name: 'Par contexte · « +n »',
+	render: () => {
+		const many = Array.from({ length: 40 }, (_, i) => ({ ...el(`l${i}`, `Lampe ${i + 1}`, 'hex-light', { thing: mockThing(`urn:l${i}`, { on: false }, { toggle }) }), rules: ['evening'] }));
+		return html`<hex-nest data-hex-aspect="nuit" .page=${{ id: 'maison', title: 'Maison' }} .elements=${many} .rule=${'evening'} .session=${session}></hex-nest>`;
+	}
+};
