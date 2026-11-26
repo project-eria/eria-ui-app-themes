@@ -41,6 +41,7 @@ export class HexNest extends LitElement {
 		pages: { attribute: false },
 		editing: { type: Boolean, reflect: true },
 		rule: {},
+		incident: { attribute: false },
 		nested: { type: Boolean },
 		notices: { attribute: false },
 		moreOpen: { state: true },
@@ -196,6 +197,34 @@ export class HexNest extends LitElement {
 				inset-inline-start: max(1rem, env(safe-area-inset-left));
 				z-index: 1;
 			}
+			/* Incident (dark cockpit, Alert level): the cause at the centre, red outline, « ! », and a banner. */
+			.cell.incident {
+				inline-size: var(--size);
+				aspect-ratio: 100 / 115.47;
+				position: relative;
+				container-type: inline-size;
+			}
+			.cell.incident .frame path {
+				fill: color-mix(in oklab, var(--eria-danger, Mark) 20%, var(--eria-hex-surface, Canvas));
+				stroke: var(--eria-danger, Mark);
+				stroke-width: 3px;
+				stroke-dasharray: 8.91cqi 22.54cqi 298.95cqi;
+			}
+			.alert-banner {
+				position: absolute;
+				inset-block-start: max(1rem, env(safe-area-inset-top));
+				inset-inline: 0;
+				margin: 0 auto;
+				inline-size: fit-content;
+				max-inline-size: calc(100% - 2rem);
+				z-index: 2;
+				padding: 0.6rem 1.1rem;
+				border: 2px solid var(--eria-danger, Mark);
+				border-radius: 999px;
+				background: color-mix(in oklab, var(--eria-danger, Mark) 22%, var(--eria-hex-surface, Canvas));
+				font-weight: 700;
+				text-align: center;
+			}
 			/* « +n »: the rule's elements beyond the limit, in a nest over the page. */
 			dialog.more {
 				position: fixed;
@@ -289,6 +318,8 @@ export class HexNest extends LitElement {
 	 * in edit mode the rule previewed, 'all' giving each element its own cell to set them.
 	 */
 	declare rule: string;
+	/** Under the `incident` rule, the alert behind it: its cause takes the centre, and a banner says it. */
+	declare incident: { title: string; body?: string; at: string } | null;
 	/** The nest « +n » opens: no account, orbit, notices nor toasts of its own. */
 	declare nested: boolean;
 	declare moreOpen: boolean;
@@ -319,6 +350,7 @@ export class HexNest extends LitElement {
 		this.pages = [];
 		this.editing = false;
 		this.rule = 'default';
+		this.incident = null;
 		this.nested = false;
 		this.moreOpen = false;
 		this.notices = [];
@@ -466,6 +498,16 @@ export class HexNest extends LitElement {
 		this.renderRoot.querySelector<HTMLDialogElement>('dialog.more')?.showModal();
 	}
 
+	/** The incident shown: under the `incident` rule, never in edit mode nor in a « +n » nest. */
+	#alert() {
+		return this.rule === 'incident' && !this.editing && !this.nested ? this.incident : null;
+	}
+
+	#time(at: string) {
+		const d = new Date(at);
+		return isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+	}
+
 	#name(id: string) {
 		return this.elements.find((e) => e.id === id)?.name ?? '';
 	}
@@ -598,6 +640,9 @@ export class HexNest extends LitElement {
 		const free = this.editing ? spiral(this.#rings).filter((c) => !taken.has(String(c))) : [];
 		return html`<h1 class="vh">${this.page?.title ?? ''}</h1>
 			${this.nested ? nothing : html`<div class="account" ?inert=${this.editing}><hex-account .session=${this.session}></hex-account></div>`}
+			${this.#alert()
+				? html`<p class="alert-banner" role="alert">${t('alertBanner', { title: this.#alert()!.title, time: this.#time(this.#alert()!.at) })}</p>`
+				: nothing}
 			<div style="--size:${this.size}px;--eria-hex-gap:${this.size * GAP}px">
 				${this.nested ? nothing : this.#orbit()}
 				${this.editing
@@ -606,7 +651,16 @@ export class HexNest extends LitElement {
 						</p>`
 					: nothing}
 				<div class="slot" style="${this.#at([0, 0])}">
-					<hex-logo class=${this.editing ? 'inert' : ''}></hex-logo>
+					${this.#alert()
+						? html`<div class="cell incident">
+								${hexFrame()}
+								<div class="hit" style="cursor:default">
+									<span class="label">${this.#alert()!.title}</span>
+									<span class="state">${this.#alert()!.body ? `${this.#alert()!.body} · ` : ''}${this.#time(this.#alert()!.at)}</span>
+								</div>
+								<span class="badge" aria-hidden="true">!</span>
+							</div>`
+						: html`<hex-logo class=${this.editing ? 'inert' : ''}></hex-logo>`}
 				</div>
 				${elements.map((e, i) => this.#element(e, i))}
 				${this.#renderMore()}

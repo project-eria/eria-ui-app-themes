@@ -128,3 +128,21 @@ export const PlusN: StoryObj = {
 		return html`<hex-nest data-hex-aspect="nuit" .page=${{ id: 'maison', title: 'Maison' }} .elements=${many} .rule=${'evening'} .session=${session}></hex-nest>`;
 	}
 };
+
+/** Incident (an unresolved alert): its cause at the centre, a banner, and only the elements the page put
+ * under « Incident » around (couper, voir, prévenir, fausse alerte). */
+export const Incident: StoryObj = {
+	name: 'Par contexte · Incident',
+	render: () => {
+		const action = (id: string, name: string): ThemeElement => ({ ...el(id, name, 'hex-switch', { thing: mockThing(`urn:${id}`, { on: false }, { toggle }) }), rules: ['incident'] });
+		const items = [...byContext(), action('sirene', 'Couper la sirène'), action('voir', 'Voir la caméra'), action('prevenir', 'Prévenir'), action('fausse', 'Fausse alerte')];
+		return html`<hex-nest
+			data-hex-aspect="nuit"
+			.page=${{ id: 'maison', title: 'Maison' }}
+			.elements=${items}
+			.rule=${'incident'}
+			.incident=${{ notice: '3', title: 'Intrusion', body: 'Salon', at: '2026-11-26T22:14:00+01:00' }}
+			.session=${session}
+		></hex-nest>`;
+	}
+};
