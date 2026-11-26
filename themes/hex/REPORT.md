@@ -153,3 +153,13 @@ dotted; the « ⋮ » button opens a radial menu; drag after a hold; guarded act
 - [x] **Contrast:** the gauge's fill mixes 16 % of the colour, as a lit cell (the text pairs above hold); a Neutre gauge mixes 16 % of the ink, as the white swatch. The set point outline and line use the Actif swatches (≥ 3:1 above), the hold ring the attention orange (7.57 / 5.89:1), the failures the danger red as before.
 - [x] **« ⋮ » in the right flank's notch** (Storybook « Pages › Nid › Connecté », 2026-11-25): hidden at rest, shown with its break of the outline on hovering a cell, alone or with the padlock's break; always shown in the phone emulation (`hover: none`); target 24 × 44 px, its dots in ink on the backdrop (≥ 11:1).
 - [ ] **Not checked:** axe on the new stories, VoiceOver, a real touch screen (the drag's scroll lock once grabbed).
+
+## Pages by context (0.12.0, 2026-11-26)
+The nest places the page for every rule at once (CONTEXT-PAGES-DESIGN): an element keeps its cell
+in every context, elements never shown together share one, the grid keeps its size; « +n » opens a
+nest of the elements beyond three rings; under the incident rule, a banner and the cause at the
+centre; « Non autorisé » cells in edit mode, « État non visible » for a command without its state
+([A11Y-DECISIONS.md](A11Y-DECISIONS.md), 2026-11-26).
+- [x] **Behaviour in Storybook** (« Pages › Nid › Par contexte », « · « +n » », « · Incident », Chromium, 2026-11-26): the same cells under every rule and the same 176 px cells; 35 elements and « +5 », its nest (no account), « Retour » closing it and giving the focus back; the banner « Alerte · Intrusion · 22:14 » and the cause at the centre with « ! », only the incident actions around. Also tried in the Tauri app on eria-dummy by Cédric.
+- [x] **Contrast:** the incident's fill and the banner mix 20–22 % of the danger red into the surface (#443745 about): text 9.4:1, secondary 5.2:1 (≥ 4.5:1); the red outline and « ! » as the failed cells (≥ 3:1).
+- [ ] **Not checked:** axe on the new stories, VoiceOver.
