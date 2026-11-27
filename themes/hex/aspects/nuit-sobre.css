@@ -1,0 +1,30 @@
+/*
+ * Hex, aspect Nuit sobre: Nuit for slow terminals (a Raspberry Pi 3, 2026-11-27),
+ * chosen per terminal by the admin. Same colors, same contrasts; what costs a
+ * full-screen repaint goes: no gradient or hexagon grid behind the pages (flat
+ * --eria-bg), no backdrop blur (room panels, toasts, the veil behind the petals
+ * are opaque surfaces). Every text and outline keeps at least its Nuit contrast:
+ * the flat ground is darker than Nuit's lightest point (REPORT.md).
+ */
+@import url('nuit.css');
+
+hex-nest,
+[data-hex-aspect^='nuit'],
+.eria-login[data-aspect^='nuit'],
+[data-slot='sheet-content'],
+[data-slot='dialog-content'],
+[data-slot='alert-dialog-content'],
+[data-slot='dropdown-menu-content'],
+[data-slot='popover-content'] {
+	/* Flat ground: the page shows --eria-bg alone. */
+	--eria-hex-backdrop: none;
+	--eria-hex-grid: none;
+
+	/* Opaque surfaces instead of frosted glass. */
+	--eria-hex-toast: var(--eria-surface);
+	--eria-hex-glass: none;
+	--eria-hex-panel: var(--eria-surface);
+	--eria-hex-panel-glass: none;
+	--eria-hex-veil: color-mix(in oklab, var(--eria-bg) 88%, transparent);
+	--eria-hex-veil-glass: none;
+}

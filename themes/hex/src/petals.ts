@@ -56,9 +56,9 @@ export const petalStyles = css`
 	/* The page stays visible behind, strongly blurred: its context, without competing with the petals. */
 	dialog::backdrop {
 		background: rgb(0 0 0 / 0.45);
-		background: color-mix(in oklab, var(--eria-bg, Canvas) 55%, transparent);
-		-webkit-backdrop-filter: blur(14px) saturate(0.8);
-		backdrop-filter: blur(14px) saturate(0.8);
+		background: var(--eria-hex-veil, color-mix(in oklab, var(--eria-bg, Canvas) 55%, transparent));
+		-webkit-backdrop-filter: var(--eria-hex-veil-glass, blur(14px) saturate(0.8));
+		backdrop-filter: var(--eria-hex-veil-glass, blur(14px) saturate(0.8));
 	}
 	:host-context([data-contrast]) dialog::backdrop {
 		background: color-mix(in oklab, var(--eria-bg, Canvas) 85%, transparent);

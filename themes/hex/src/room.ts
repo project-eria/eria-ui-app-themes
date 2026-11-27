@@ -110,11 +110,12 @@ export class HexRoom extends LitElement {
 				padding: max(1rem, env(safe-area-inset-top)) 1.25rem max(1rem, env(safe-area-inset-bottom));
 			}
 			.panel {
-				background: color-mix(in oklab, var(--eria-surface, Canvas) 62%, transparent);
+				/* Frosted by default; an aspect may make it opaque (--eria-hex-panel, --eria-hex-panel-glass). */
+				background: var(--eria-hex-panel, color-mix(in oklab, var(--eria-surface, Canvas) 62%, transparent));
 				border: 1px solid color-mix(in oklab, var(--eria-line, GrayText) 35%, transparent);
 				border-radius: 1rem;
-				backdrop-filter: blur(8px);
-				-webkit-backdrop-filter: blur(8px);
+				backdrop-filter: var(--eria-hex-panel-glass, blur(8px));
+				-webkit-backdrop-filter: var(--eria-hex-panel-glass, blur(8px));
 			}
 
 			/* Bar */

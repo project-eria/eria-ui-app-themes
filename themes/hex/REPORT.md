@@ -163,3 +163,16 @@ centre; « Non autorisé » cells in edit mode, « État non visible » for a co
 - [x] **Behaviour in Storybook** (« Pages › Nid › Par contexte », « · « +n » », « · Incident », Chromium, 2026-11-26): the same cells under every rule and the same 176 px cells; 35 elements and « +5 », its nest (no account), « Retour » closing it and giving the focus back; the banner « Alerte · Intrusion · 22:14 » and the cause at the centre with « ! », only the incident actions around. Also tried in the Tauri app on eria-dummy by Cédric.
 - [x] **Contrast:** the incident's fill and the banner mix 20–22 % of the danger red into the surface (#443745 about): text 9.4:1, secondary 5.2:1 (≥ 4.5:1); the red outline and « ! » as the failed cells (≥ 3:1).
 - [ ] **Not checked:** axe on the new stories, VoiceOver.
+
+## Aspect Nuit sobre (0.13.0, 2026-11-27)
+
+A second aspect for slow terminals (Raspberry Pi 3), chosen per terminal by the admin
+(`aspects/nuit-sobre.css`, imports Nuit). Same tokens; flat ground (`--eria-bg` #121829,
+no gradient, no hexagon grid) and no backdrop blur (room panels, toasts and the petals'
+veil become opaque surfaces).
+
+- [x] **Contrast** (WCAG formula, against the flat ground #121829 instead of Nuit's lightest
+  point #27314a): text #e8eef2 15.1:1 (Nuit 11.1), muted #a8b3bb 8.3:1 (6.1), outlines
+  #7d8bab 5.2:1 (3.8), focus #7fb0ff 8.0:1 (5.9), danger #ff9b9b 8.8:1 (6.4). Every value is
+  at least Nuit's; surfaces (#161e30) unchanged. High contrast still overrides it (nuit.css).
+- [ ] **In the app** on the Pi terminal: to check by a human (panels, toasts, petals' veil).

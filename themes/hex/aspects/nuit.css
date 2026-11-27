@@ -6,8 +6,8 @@
  * every text ≥ 4.5:1 against the surfaces below (REPORT.md §4).
  */
 hex-nest,
-[data-hex-aspect='nuit'],
-.eria-login[data-aspect='nuit'],
+[data-hex-aspect^='nuit'],
+.eria-login[data-aspect^='nuit'],
 [data-slot='sheet-content'],
 [data-slot='dialog-content'],
 [data-slot='alert-dialog-content'],
@@ -76,8 +76,8 @@ hex-nest,
 /* High contrast, asked in the terminal's display options (<html data-contrast>):
    text ≥ 7:1, stronger outlines, thicker focus, no halo (as Base's Contraste). */
 :root[data-contrast] hex-nest,
-:root[data-contrast] [data-hex-aspect='nuit'],
-:root[data-contrast] .eria-login[data-aspect='nuit'],
+:root[data-contrast] [data-hex-aspect^='nuit'],
+:root[data-contrast] .eria-login[data-aspect^='nuit'],
 :root[data-contrast] [data-slot='sheet-content'],
 :root[data-contrast] [data-slot='dialog-content'],
 :root[data-contrast] [data-slot='alert-dialog-content'],
