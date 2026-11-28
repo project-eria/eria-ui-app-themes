@@ -12,6 +12,11 @@ const MAX_RINGS = 4;
 /** Beyond this many rings, the rule's last elements go into a « +n » cell that opens a nest of them. */
 const LIMIT = 3;
 
+/** A chosen cell (the `cell` option): the element is pinned there. */
+const isCell = (c: unknown): boolean => Array.isArray(c) && c.length === 2 && c.every(Number.isInteger);
+/** Lucide « pin », the mark of a pinned element in edit mode. */
+const PIN = svg`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
+
 /** Cells an element's widget takes: `static cells = 2` on its class (hex-camera), else one. */
 const cellsOf = (e: ThemeElement): number => (customElements.get(e.spec?.tag ?? '') as { cells?: number } | undefined)?.cells ?? 1;
 
@@ -28,7 +33,9 @@ const cellsOf = (e: ThemeElement): number => (customElements.get(e.spec?.tag ?? 
  * them for a swap), which the app saves in the element's options; a free cell
  * chosen with no element fires `eria-add {cell}`: the app opens its « Ajouter »
  * window. The chosen element shows « Réglages », which fires
- * `eria-settings {element}`: the app opens its settings panel (THEMES.md).
+ * `eria-settings {element}`: the app opens its settings panel (THEMES.md);
+ * a pinned one (its own cell, marked with a pin) also « Libérer », which fires
+ * `eria-place {element, cell: null}`: the nest places it in its zone again.
  * Hidden elements come in edit mode, dimmed.
  */
 export class HexNest extends LitElement {
@@ -151,13 +158,18 @@ export class HexNest extends LitElement {
 			.hidden-el .moving {
 				opacity: 0.4;
 			}
-			/* « Réglages » of the chosen element, astride its bottom vertex (as « Détails »). */
-			.settings {
+			/* « Réglages » (and « Libérer » when pinned) of the chosen element, astride its bottom
+			   vertex (as « Détails »). */
+			.tools {
 				position: absolute;
 				inset-block-end: -1.375rem;
 				inset-inline-start: 50%;
 				translate: -50% 0;
 				z-index: 1;
+				display: flex;
+				gap: 0.375rem;
+			}
+			.settings {
 				min-block-size: 2.75rem;
 				padding: 0 1rem;
 				border: 1.5px solid var(--eria-focus, Highlight);
@@ -175,6 +187,25 @@ export class HexNest extends LitElement {
 			.settings:focus-visible {
 				outline: var(--eria-focus-width, 3px) solid var(--eria-focus, Highlight);
 				outline-offset: 2px;
+			}
+			/* Edit mode: a pinned element (its own cell) shows a pin; the others move by themselves. */
+			.pin {
+				position: absolute;
+				inset-block-start: 14%;
+				inset-inline-end: 20%;
+				display: grid;
+				place-items: center;
+				inline-size: 1.5rem;
+				block-size: 1.5rem;
+				border: 1.5px solid var(--eria-ink, CanvasText);
+				border-radius: 50%;
+				background: var(--eria-hex-surface, Canvas);
+				color: var(--eria-ink, CanvasText);
+				pointer-events: none;
+			}
+			.pin svg {
+				inline-size: 0.875rem;
+				block-size: 0.875rem;
 			}
 			/* Notifications bar, under the nest. */
 			.notices {
@@ -528,7 +559,7 @@ export class HexNest extends LitElement {
 		return [...this.#placed].filter(([id]) => id !== except).flatMap(([id, c]) => coveredCells(c, this.#cells(id)).map((x): [string, Cell] => [id, x]));
 	}
 
-	#emit(element: string, cell: Cell) {
+	#emit(element: string, cell: Cell | null) {
 		this.dispatchEvent(new CustomEvent('eria-place', { detail: { element, cell }, bubbles: true, composed: true }));
 	}
 
@@ -571,7 +602,15 @@ export class HexNest extends LitElement {
 		this.#refocus = id;
 	}
 
-	/** « Réglages »: the app opens its settings panel of the element. */
+	/** « Libérer »: the element leaves its chosen cell; the nest places it in its zone. */
+	#free(id: string) {
+		this.#emit(id, null);
+		this.status = t('freed', { name: this.#name(id) });
+		this.selected = null;
+		this.#refocus = id;
+	}
+
+		/** « Réglages »: the app opens its settings panel of the element. */
 	#settings(id: string) {
 		this.#settingsOf = { id, cell: String(this.#placed.get(id)) };
 		this.dispatchEvent(new CustomEvent('eria-settings', { detail: { element: id }, bubbles: true, composed: true }));
@@ -610,6 +649,7 @@ export class HexNest extends LitElement {
 
 	#element(e: ThemeElement, index: number) {
 		const cell = this.#placed.get(e.id)!;
+		const pinned = isCell(e.options?.cell);
 		const drawn = this.#widgetOf(e);
 		const body =
 			drawn ??
@@ -625,13 +665,17 @@ export class HexNest extends LitElement {
 		return html`<div class=${e.hidden ? 'slot hidden-el' : 'slot'} data-id=${e.id} style="${this.#at(cell, cellsOf(e))};--eria-hex-index:${index + 1}">
 			${this.editing
 				? html`<div class="moving inert" inert>${body}</div>
+						${pinned ? html`<span class="pin" aria-hidden="true">${PIN}</span>` : nothing}
 						<button class="pick" aria-pressed=${this.selected === e.id ? 'true' : 'false'} @click=${() => this.#pick(e.id)}>
-							<span class="vh">${t('move', { name: e.name })}${e.hidden ? ` ${t('hiddenMark')}` : ''}</span>
+							<span class="vh">${t('move', { name: e.name })}${e.hidden ? ` ${t('hiddenMark')}` : ''}${pinned ? `, ${t('pinnedMark')}` : ''}</span>
 						</button>
 						${this.selected === e.id
-							? html`<button class="settings" @click=${() => this.#settings(e.id)}>
-									${t('settings')}<span class="vh"> ${e.name}</span>
-								</button>`
+							? html`<div class="tools">
+									<button class="settings" @click=${() => this.#settings(e.id)}>${t('settings')}<span class="vh"> ${e.name}</span></button>
+									${pinned
+										? html`<button class="settings" @click=${() => this.#free(e.id)}>${t('free')}<span class="vh"> ${e.name}</span></button>`
+										: nothing}
+								</div>`
 							: nothing}`
 				: body}
 		</div>`;
