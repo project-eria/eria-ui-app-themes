@@ -145,4 +145,16 @@ describe('placement by rules (CONTEXT-PAGES-DESIGN §2.3)', () => {
 		expect([String(at.get('a')), String(at.get('c'))]).toEqual(['1,0', '1,0']);
 		expect(String(at.get('b'))).not.toBe('1,0');
 	});
+
+	it('places the elements without a cell in the zone only, from the ring the page sets', () => {
+		const elements = [{ id: 'pinned', cell: [1, 0] }, { id: 'a' }, { id: 'b' }, { id: 'c', cells: 2 }];
+		for (const placed of [place(elements, 2), placeByRules(elements, 2)]) {
+			expect(placed.get('pinned')).toEqual([1, 0]); // a chosen cell stays, even before the zone
+			for (const id of ['a', 'b']) expect(ringOf(placed.get(id)!)).toBe(2);
+			const [q, r] = placed.get('c')!;
+			expect([ringOf([q, r]), ringOf([q + 1, r])].every((k) => k >= 2)).toBe(true);
+		}
+		// Without a zone: from ring 1, as before.
+		expect(ringOf(placeByRules([{ id: 'a' }]).get('a')!)).toBe(1);
+	});
 });

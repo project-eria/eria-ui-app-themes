@@ -126,13 +126,19 @@ export function fit(cell: Cell, cells: number, taken: Set<string>): Cell | null 
 	return cells === 2 && free(left) ? left : null;
 }
 
+/** An anchor found for an element placed by itself, when every cell it covers is in the zone
+ * (from ring `from`); else null, to look further. */
+const inZone = (anchor: Cell | null, cells = 1, from = 1): Cell | null =>
+	anchor && coveredCells(anchor, cells).every((c) => ringOf(c) >= from) ? anchor : null;
+
 /**
  * Anchors of the elements of a page: the cell each element chose (PLAN §5.6),
  * unless it is the center or already taken (a double element also takes its
  * right neighbour, or the pair ending there); the others fill the free cells
- * in spiral order. Returns the anchor of every element, by id.
+ * in spiral order from ring `from` (the page's zone of the elements placed by themselves).
+ * Returns the anchor of every element, by id.
  */
-export function place(elements: { id: string; cell?: unknown; cells?: number }[]): Map<string, Cell> {
+export function place(elements: { id: string; cell?: unknown; cells?: number }[], from = 1): Map<string, Cell> {
 	const placed = new Map<string, Cell>();
 	const taken = new Set([key([0, 0])]);
 	const valid = (c: unknown): c is Cell => Array.isArray(c) && c.length === 2 && c.every(Number.isInteger);
@@ -144,12 +150,12 @@ export function place(elements: { id: string; cell?: unknown; cells?: number }[]
 		const anchor = valid(e.cell) ? fit(e.cell, e.cells ?? 1, taken) : null;
 		if (anchor) take(e.id, anchor, e.cells ?? 1);
 	}
-	let rings = Math.max(1, Math.ceil(Math.sqrt((elements.length + 1) / 3)) + 1);
+	let rings = Math.max(from, Math.ceil(Math.sqrt((elements.length + 1) / 3)) + 1);
 	for (const e of elements.filter((x) => !placed.has(x.id))) {
 		let anchor: Cell | null = null;
 		// More elements than the rings planned: grow outward.
 		for (; !anchor; rings++) {
-			for (const c of spiral(rings)) if ((anchor = fit(c, e.cells ?? 1, taken))) break;
+			for (const c of spiral(rings)) if ((anchor = inZone(fit(c, e.cells ?? 1, taken), e.cells, from))) break;
 			if (anchor) break;
 		}
 		take(e.id, anchor, e.cells ?? 1);
@@ -174,9 +180,10 @@ export const inRule = (e: Placeable, rule: string): boolean =>
  * Places a page's elements for **every rule at once** (CONTEXT-PAGES-DESIGN §2.3): the same
  * cells in every context. Two elements never shown under the same rule may share a cell. Pinned
  * ones (`cell`) first, when no element shown with them holds it; then the others in list order,
- * the fixed ones from ring 1, each in the first cell of the spiral no element shown with it holds.
+ * the fixed ones first, each in the first cell of the spiral from ring `from` (the page's zone)
+ * no element shown with it holds.
  */
-export function placeByRules(elements: Placeable[]): Map<string, Cell> {
+export function placeByRules(elements: Placeable[], from = 1): Map<string, Cell> {
 	const rules = ['default', 'incident', ...new Set(elements.flatMap((e) => e.rules ?? []))];
 	const together = (a: Placeable, b: Placeable) => rules.some((r) => inRule(a, r) && inRule(b, r));
 	const placed = new Map<string, Cell>();
@@ -199,7 +206,7 @@ export function placeByRules(elements: Placeable[]): Map<string, Cell> {
 	}
 	for (const e of elements.filter((x) => !placed.has(x.id))) {
 		let anchor: Cell | null = null;
-		for (let rings = 1; !anchor; rings++) for (const c of spiral(rings)) if ((anchor = anchorAt(e, c))) break;
+		for (let rings = from; !anchor; rings++) for (const c of spiral(rings)) if ((anchor = inZone(anchorAt(e, c), e.cells, from))) break;
 		take(e, anchor);
 	}
 	return placed;

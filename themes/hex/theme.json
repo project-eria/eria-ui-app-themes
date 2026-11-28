@@ -1,7 +1,7 @@
 {
 	"id": "hex",
 	"name": "Hex",
-	"version": "0.13.0",
+	"version": "0.14.0",
 	"sdk": 3,
 	"entry": "index.js",
 	"login": "login.css",
@@ -13,8 +13,8 @@
 		{ "id": "nuit-sobre", "name": "Nuit sobre", "css": "aspects/nuit-sobre.css", "scheme": "dark" }
 	],
 	"pages": [
-		{ "tag": "hex-nest", "layout": "nid", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "format": "hex", "rules": true },
-		{ "tag": "hex-room", "layout": "piece", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "options": ["zone", "layer"], "format": "hex" },
+		{ "tag": "hex-nest", "layout": "nid", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "pageOptions": ["ringsFrom"], "format": "hex", "rules": true },
+		{ "tag": "hex-room", "layout": "piece", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "options": ["zone", "layer"], "pageOptions": ["room", "floor", "back"], "format": "hex" },
 		{ "tag": "hex-cameras", "layout": "cameras", "terminals": ["phone", "tablet", "wall-tablet", "desktop", "tv"], "format": "hex" }
 	],
 	"widgets": [
@@ -88,6 +88,15 @@
 	"options": {
 		"theme": {},
 		"page": {
+			"ringsFrom": {
+				"default": "1",
+				"label": { "fr": "Widgets placés seuls", "en": "Widgets placed by themselves" },
+				"choices": [
+					{ "value": "1", "label": { "fr": "Dans tous les anneaux", "en": "In every ring" } },
+					{ "value": "2", "label": { "fr": "À partir de l'anneau 2", "en": "From ring 2" } },
+					{ "value": "3", "label": { "fr": "À partir de l'anneau 3", "en": "From ring 3" } }
+				]
+			},
 			"room": {
 				"default": "salon",
 				"label": { "fr": "Images de la pièce (page Pièce)", "en": "Room images (Room page)" },

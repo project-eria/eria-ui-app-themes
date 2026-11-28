@@ -18,7 +18,8 @@ const cellsOf = (e: ThemeElement): number => (customElements.get(e.spec?.tag ?? 
 /**
  * The nest (PLAN §5.6): the page type of Hex. The account in the center, then
  * the elements of the page on the cell each one chose (its `cell` option), the
- * others on the free cells in spiral order. DOM order = ring order, so the
+ * others on the free cells in spiral order, from the ring the page sets
+ * (`ringsFrom`: the inner rings are left to the chosen cells). DOM order = ring order, so the
  * reading and Tab order go from the center outward.
  *
  * Edit mode (`editing`, set by the app's page editor): the widgets are inert,
@@ -339,6 +340,8 @@ export class HexNest extends LitElement {
 	/** Widgets kept across renders: a new element would replay its entrance and follow its Thing again. */
 	#widgets = new Map<string, HTMLElement>();
 	#rings = 1;
+	/** First ring of the elements placed by themselves (the page's `ringsFrom`). */
+	#from = 1;
 	/** The rule's elements beyond LIMIT rings, and the cell of their « +n ». */
 	#more: { cell: Cell; elements: ThemeElement[] } | null = null;
 	/** The elements shown under the rule. */
@@ -384,10 +387,12 @@ export class HexNest extends LitElement {
 			for (const id of this.#widgets.keys()) if (!ids.has(id)) this.#widgets.delete(id);
 		}
 		if (changed.has('notices') && !changed.has('elements') && !changed.has('editing')) this.#fit();
-		if (changed.has('elements') || changed.has('editing') || changed.has('rule')) {
+		if (changed.has('elements') || changed.has('editing') || changed.has('rule') || changed.has('options')) {
 			const all = this.elements.map((e) => ({ id: e.id, cell: e.options?.cell, cells: cellsOf(e), rules: e.rules }));
 			const own = this.editing && this.rule === 'all'; // « Aperçu : toutes »: one cell each
-			const full = own ? place(all) : placeByRules(all);
+			// The page's zone of the elements placed by themselves: from this ring (theme.json, ringsFrom).
+			this.#from = Math.min(LIMIT, Math.max(1, Number.parseInt(String(this.options?.ringsFrom ?? '1'), 10) || 1));
+			const full = own ? place(all, this.#from) : placeByRules(all, this.#from);
 			this.#shown = own ? this.elements : this.elements.filter((e) => inRule(e, this.rule));
 			const ids = new Set(this.#shown.map((e) => e.id));
 			this.#placed = new Map([...full].filter(([id]) => ids.has(id)));
@@ -450,7 +455,8 @@ export class HexNest extends LitElement {
 		if (!beyond.length) return;
 		for (const e of beyond) this.#placed.delete(e.id);
 		const taken = new Set(this.#covered().map(([, c]) => String(c)));
-		let cell = spiral(LIMIT).find((c) => ringOf(c) > 0 && !taken.has(String(c)));
+		// The « +n » goes in the zone of the elements placed by themselves, like them.
+		let cell = spiral(LIMIT).find((c) => ringOf(c) >= this.#from && !taken.has(String(c)));
 		if (!cell) {
 			const order = spiral(LIMIT).map(String);
 			const last = [...this.#placed].filter(([id]) => this.#cells(id) === 1).sort((a, b) => order.indexOf(String(b[1])) - order.indexOf(String(a[1])))[0];
