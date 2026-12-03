@@ -21,6 +21,7 @@ import { HexRoom } from './room';
 import { HexSwitch } from './switch';
 import { HexButton, HexNumber, HexValue } from './data';
 import { HexCamera } from './camera';
+import { HexHistory } from './history';
 import { HexCameras } from './cameras';
 
 const elements = {
@@ -47,7 +48,8 @@ const elements = {
 	'hex-reading': HexReading,
 	'hex-power': HexPower,
 	'hex-notices': HexNotices,
-	'hex-toasts': HexToasts
+	'hex-toasts': HexToasts,
+	'hex-history': HexHistory
 };
 for (const [tag, element] of Object.entries(elements)) {
 	if (!customElements.get(tag)) customElements.define(tag, element);

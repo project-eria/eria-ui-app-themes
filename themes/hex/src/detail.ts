@@ -284,6 +284,9 @@ export const detailStyles = css`
 		flex-direction: column;
 		gap: 1.75rem;
 	}
+	.controls:has(hex-history[shown]) {
+		inline-size: min(46rem, 100%);
+	}
 	.ctl {
 		display: flex;
 		flex-direction: column;

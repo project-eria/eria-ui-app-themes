@@ -100,7 +100,7 @@ export class HexShutter extends HexDevice {
 			],
 			this.locked
 		)}`;
-		return detailDialog(this.label, { kicker: m.opening(), value: `${p} %`, sub: this.#state(), level: p }, controls);
+		return detailDialog(this.label, { kicker: m.opening(), value: `${p} %`, sub: this.#state(), level: p }, this.withHistory(controls));
 	}
 
 	protected render() {

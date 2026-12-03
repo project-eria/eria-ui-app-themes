@@ -68,7 +68,7 @@ export class HexSwitch extends HexDevice {
 		return detailDialog(
 			this.label,
 			{ kicker: t('state'), value: on ? t('on') : t('off'), sub: this.#state(value), level: on ? 100 : 0 },
-			nothing,
+			this.withHistory(nothing),
 			{ label: on ? t('deactivate') : t('activate'), run: () => this.#flip(on) },
 			this.locked || typeof value !== 'boolean'
 		);

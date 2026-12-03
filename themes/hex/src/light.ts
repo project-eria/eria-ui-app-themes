@@ -123,7 +123,7 @@ export class HexLight extends HexDevice {
 				sub: on ? m.light_on() : m.light_off(),
 				level: on ? (dimmable ? level : 100) : 0
 			},
-			dimmable || this.members.length ? controls : nothing,
+			this.withHistory(dimmable || this.members.length ? controls : nothing),
 			{ label: on ? t('turnOff') : t('turnOn'), run: () => this.act('toggle') },
 			this.locked || typeof this.values.on !== 'boolean'
 		);

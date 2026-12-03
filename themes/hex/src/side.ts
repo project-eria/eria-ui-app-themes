@@ -39,10 +39,10 @@ export function formatNumber(value: number, digits = 1): string {
 	return new Intl.NumberFormat(getLocale(), { maximumFractionDigits: digits }).format(value);
 }
 
-/** Value + unit: no space before "°" and "%" (French typography puts a thin space before %). */
+/** Value + unit: no space before a bare "°" (21,5°); "°C", "%" and the others get one, as the app's values. */
 export function withUnit(text: string, unit: string): string {
 	if (!unit) return text;
-	if (unit.startsWith('°')) return `${text}${unit}`;
+	if (unit === '°') return `${text}${unit}`;
 	return `${text} ${unit}`;
 }
 

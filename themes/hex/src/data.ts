@@ -43,9 +43,6 @@ export class HexValue extends HexData {
 	static styles = [
 		...HexDevice.styles,
 		css`
-			.hit {
-				cursor: default;
-			}
 			.value {
 				font-size: clamp(0.8rem, 12cqi, 1.3rem);
 				font-weight: 600;
@@ -54,16 +51,21 @@ export class HexValue extends HexData {
 		`
 	];
 
+	/** The value large, and its « Historique » when it is recorded. */
+	protected renderDetail() {
+		return detailDialog(this.label, { kicker: this.label, value: this.text(), sub: this.#reason() ?? '', level: 0 }, this.withHistory(nothing));
+	}
+
 	protected render() {
-		return this.renderCell(
+		return html`${this.renderCell(
 			false,
-			html`<div class="hit">
+			html`<button class="hit" aria-haspopup="dialog" ?disabled=${!this.online} @click=${() => this.dialog('detail')?.showModal()}>
 				<hex-icon class="glyph" name=${this.icon || nothing}></hex-icon>
 				<span class="label">${this.label}</span>
 				<span class="value">${this.text()}</span>
 				${this.#reason() ? html`<span class="state">${this.#reason()}</span>` : nothing}
-			</div>`
-		);
+			</button>`
+		)}${this.details ? nothing : this.renderDetail()}`;
 	}
 }
 
@@ -108,7 +110,7 @@ export class HexNumber extends HexData {
 						@change=${(e: Event) => this.#write(Number((e.target as HTMLInputElement).value))}
 					/>
 				</div>`;
-		return detailDialog(this.label, { kicker: t('setting'), value: text, sub: '', level }, control);
+		return detailDialog(this.label, { kicker: t('setting'), value: text, sub: '', level }, this.withHistory(control));
 	}
 
 	protected render() {

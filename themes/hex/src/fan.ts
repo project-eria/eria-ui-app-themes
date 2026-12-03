@@ -63,7 +63,7 @@ export class HexFan extends HexDevice {
 				sub: boost ? t('boostLeft', { n: this.#num('boostRemaining') ?? 30 }) : humidity === undefined ? '' : t('humidity', { n: humidity }),
 				level: boost ? 100 : speed * 25
 			},
-			controls
+			this.withHistory(controls)
 		);
 	}
 

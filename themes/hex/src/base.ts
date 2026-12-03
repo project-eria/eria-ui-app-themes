@@ -1075,6 +1075,13 @@ export class HexDevice extends EriaWidget {
 		</button>`;
 	}
 
+	/** A detail's controls followed by the « Historique » of the properties this widget shows. */
+	protected withHistory(controls: TemplateResult | typeof nothing): TemplateResult {
+		const properties = this.property ? [this.property] : this.watched();
+		const schemas = this.property ? { [this.property]: this.schema } : this.schemas;
+		return html`${controls}<hex-history .thing=${this.thing} .properties=${properties} .schemas=${schemas}></hex-history>`;
+	}
+
 	/** Full-screen detail of the device (see detail.ts); each device type writes its own. */
 	protected renderDetail(): TemplateResult | typeof nothing {
 		return nothing;
