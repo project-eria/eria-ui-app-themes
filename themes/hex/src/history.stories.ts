@@ -4,7 +4,7 @@ import './index';
 import { mockThing } from './mock-thing';
 
 /** A Thing whose properties service-history records: a counter (Wh index) and gauges. */
-function recordedThing(id: string, values: Record<string, unknown>, kinds: Record<string, 'gauge' | 'counter'>) {
+function recordedThing(id: string, values: Record<string, unknown>, kinds: Record<string, 'gauge' | 'counter'>, scale: Record<string, number> = {}) {
 	const thing = mockThing(id, values);
 	thing.recorded = async () => Object.keys(kinds);
 	thing.history = async (properties, from, to = Math.floor(Date.now() / 1000), maxPoints = 500) =>
@@ -17,8 +17,9 @@ function recordedThing(id: string, values: Record<string, unknown>, kinds: Recor
 				const wave = Math.sin((t / 86400) * 2 * Math.PI - 2);
 				if (kinds[property] === 'counter') points.push([t, 117_000_000 + i * 400 * (step / 3600), 400 * (step / 3600) * (1 + 0.3 * wave)]);
 				else {
-					const avg = 5 + 2.5 * wave;
-					points.push([t, avg - 0.4, avg + 0.4, avg]);
+					const k = scale[property] ?? 1;
+					const avg = (5 + 2.5 * wave) * k;
+					points.push([t, avg - 0.4 * k, avg + 0.4 * k, avg]);
 				}
 			}
 			return { property, kind: kinds[property], columns: [], points };
@@ -53,4 +54,31 @@ export const Consumption: StoryObj = {
 			.schema=${{ type: 'number', unit: 'Wh', readOnly: true }}
 			.thing=${recordedThing('urn:eria:story:tic', { indexBase: 117_524_000 }, { indexBase: 'counter' })}
 		></hex-value>`
+};
+
+/** A side reading (mockup « Bord de page »): with a recorded value it opens its detail, on « 24 h ». */
+export const Lecture: StoryObj = {
+	render: () =>
+		html`<hex-reading
+			label="Intérieur"
+			property="temperature"
+			sub-property="humidity"
+			sub="Humidité {value} %"
+			shape="column"
+			.schemas=${{ temperature: { type: 'number', unit: '°C' }, humidity: { type: 'number', unit: '%', title: 'Humidité' } }}
+			.thing=${recordedThing('urn:eria:story:inside', { temperature: 21.5, humidity: 48 }, { temperature: 'gauge', humidity: 'gauge' }, { temperature: 4.2, humidity: 9 })}
+		></hex-reading>`
+};
+
+/** The house's power: its detail offers the power (VA) and the meter's index as « Énergie ». */
+export const Puissance: StoryObj = {
+	render: () =>
+		html`<hex-power
+			property="papp"
+			energy="indexBase"
+			shape="column"
+			.history=${[420, 610, 380, 520, 760, 1100, 930, 640, 470, 560, 850, 960]}
+			.schemas=${{ papp: { type: 'number', unit: 'VA' } }}
+			.thing=${recordedThing('urn:eria:story:tic', { papp: 960, indexBase: 117_524_000 }, { papp: 'gauge', indexBase: 'counter' }, { papp: 140 })}
+		></hex-power>`
 };

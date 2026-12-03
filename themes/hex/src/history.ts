@@ -15,7 +15,8 @@ import { formatNumber, withUnit } from './side';
 
 /** Wh are shown as kWh (Linky); other units as they come. */
 function scaled(unit: string): { unit: string; factor: number } {
-	return unit === 'Wh' ? { unit: 'kWh', factor: 1000 } : { unit, factor: 1 };
+	// ponytail: always kilo, as the house's meter; a small appliance in W would read « 0,06 kW ».
+	return ['Wh', 'W', 'VA'].includes(unit) ? { unit: `k${unit}`, factor: 1000 } : { unit, factor: 1 };
 }
 
 export class HexHistory extends LitElement {
@@ -25,7 +26,7 @@ export class HexHistory extends LitElement {
 		schemas: { attribute: false },
 		recorded: { state: true },
 		chosen: { state: true },
-		period: { state: true },
+		period: {},
 		back: { state: true },
 		series: { state: true },
 		previous: { state: true },
@@ -40,6 +41,7 @@ export class HexHistory extends LitElement {
 	declare schemas: Record<string, { unit?: string; title?: string }>;
 	declare recorded: string[];
 	declare chosen: string;
+	/** The period shown first (« 7 j » by default; the side readings start on « 24 h »). */
 	declare period: Period;
 	declare back: number;
 	declare series?: HistorySeries;
@@ -191,7 +193,11 @@ export class HexHistory extends LitElement {
 			void this.#discover();
 		}
 		// The detail widens its column for the chart.
-		if (changed.has('recorded')) this.toggleAttribute('shown', this.recorded.length > 0);
+		if (changed.has('recorded')) {
+			this.toggleAttribute('shown', this.recorded.length > 0);
+			// A side reading becomes a button only when it has a history to show.
+			this.dispatchEvent(new Event('shown'));
+		}
 	}
 
 	protected updated(changed: PropertyValues<this>) {
@@ -361,7 +367,7 @@ export class HexHistory extends LitElement {
 			series
 		};
 		// An empty period removes the box: a new one needs a new chart.
-		if (this.#chart && this.#chart.renderTo !== box) {
+		if (this.#chart && !box.contains(this.#chart.container)) {
 			this.#chart.destroy();
 			this.#chart = undefined;
 		}

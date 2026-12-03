@@ -143,6 +143,8 @@ export const detailStyles = css`
 		background: color-mix(in oklab, var(--eria-bg, Canvas) 97%, transparent);
 		color: var(--eria-ink, CanvasText);
 		font-family: var(--eria-font, inherit);
+		/* Not the alignment of a side reading at the end of its column. */
+		text-align: start;
 		container-type: inline-size;
 	}
 	dialog.detail[open] {

@@ -1,7 +1,8 @@
 // Indicators beside the nest (clock, readings, consumption). Two shapes:
 // a column block (tablet, desktop) and a compact chip (phone, under the nest),
 // chosen by `shape` — "auto" follows the screen width.
-import { css, getLocale, type ReactiveController, type ReactiveControllerHost } from '/_sdk/eria-widgets.js';
+import { css, getLocale, html, type EriaWidget, type ReactiveController, type ReactiveControllerHost, type TemplateResult } from '/_sdk/eria-widgets.js';
+import { detailDialog, type Readout } from './detail';
 
 export type SideShape = 'auto' | 'column' | 'chip';
 export type SideAlign = 'start' | 'end';
@@ -31,6 +32,50 @@ export class NarrowController implements ReactiveController {
 	/** Chip or column for this shape, now. */
 	isChip(shape: SideShape) {
 		return shape === 'chip' || (shape === 'auto' && this.#mq.matches);
+	}
+}
+
+/**
+ * The detail of a side reading (mockup « Bord de page »): once one of its
+ * properties is recorded, the reading becomes a button, with a chevron after
+ * its caption, that opens its value large and its « Historique » on « 24 h ».
+ */
+export class SideDetail implements ReactiveController {
+	/** One of the properties is recorded: there is something to open. */
+	shown = false;
+	#host: EriaWidget;
+
+	constructor(host: EriaWidget) {
+		this.#host = host;
+		host.addController(this);
+	}
+	hostConnected() {}
+
+	/** The reading, as a button when it has a history. */
+	wrap(content: TemplateResult): TemplateResult {
+		if (!this.shown) return content;
+		return html`<button class="open" aria-haspopup="dialog" @click=${() => this.#host.renderRoot.querySelector('dialog')?.showModal()}>
+			${content}
+		</button>`;
+	}
+
+	/** After the caption: says there is a detail behind. */
+	chevron() {
+		return this.shown ? html`<svg class="more" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>` : '';
+	}
+
+	/** The dialog, always rendered: its « Historique » finds out what is recorded. */
+	dialog(readout: Readout, properties: string[], schemas: EriaWidget['schemas']): TemplateResult {
+		const h = this.#host;
+		const shown = (e: Event) => {
+			this.shown = (e.target as Element).hasAttribute('shown');
+			h.requestUpdate();
+		};
+		return detailDialog(
+			h.label,
+			readout,
+			html`<hex-history .thing=${h.thing} .properties=${properties} .schemas=${schemas} .period=${'day'} @shown=${shown}></hex-history>`
+		);
 	}
 }
 
@@ -104,6 +149,28 @@ export const sideStyles = css`
 	}
 	.chip .lbl {
 		color: var(--eria-muted, GrayText);
+	}
+	/* A reading with a history: the whole block opens its detail. */
+	.open {
+		all: unset;
+		display: block;
+		cursor: pointer;
+		border-radius: 0.75rem;
+	}
+	.open:focus-visible {
+		outline: 3px solid var(--eria-ink, Highlight);
+		outline-offset: 4px;
+	}
+	.more {
+		inline-size: 1em;
+		block-size: 1em;
+		margin-inline-start: 0.2em;
+		vertical-align: -0.15em;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 	.vh {
 		position: absolute;

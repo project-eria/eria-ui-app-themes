@@ -1,25 +1,33 @@
 import { EriaWidget, css, html, svg, type PropertyValues } from '/_sdk/eria-widgets.js';
+import { detailStyles } from './detail';
 import { t } from './i18n';
-import { NarrowController, formatNumber, sideStyles, withUnit, type SideAlign, type SideShape } from './side';
+import { NarrowController, SideDetail, formatNumber, sideStyles, withUnit, type SideAlign, type SideShape } from './side';
 
 /**
  * Power drawn by the house: the last readings as bars and the current value
  * in kW. Follows `property` (watts, `power` by default) and keeps the last
  * `count` readings itself; `history` seeds them (stories, a server buffer).
- * The bars have a text alternative that sums up the trend.
+ * The bars have a text alternative that sums up the trend. Opens its detail,
+ * with the history of the power and of `energy` (the meter's index in Wh),
+ * when one is recorded.
  */
 export class HexPower extends EriaWidget {
 	static properties = {
 		...EriaWidget.properties,
 		count: { type: Number },
 		history: { attribute: false },
+		energy: {},
 		shape: { reflect: true },
 		align: { reflect: true }
 	};
 
 	static styles = [
 		sideStyles,
+		detailStyles,
 		css`
+			:host {
+				--cat: var(--eria-cat-energy, currentColor);
+			}
 			.bars {
 				display: block;
 				inline-size: calc(var(--n) * 8px - 3px);
@@ -51,10 +59,13 @@ export class HexPower extends EriaWidget {
 	declare count: number;
 	/** Readings in watts, oldest first. */
 	declare history: number[];
+	/** The meter's index (Wh) of the same Thing, offered as « Énergie » in the history; '' for none. */
+	declare energy: string;
 	declare shape: SideShape;
 	declare align: SideAlign;
 
 	#narrow = new NarrowController(this);
+	#detail = new SideDetail(this);
 	#last?: unknown;
 
 	constructor() {
@@ -63,6 +74,7 @@ export class HexPower extends EriaWidget {
 		this.label = t('consumption');
 		this.count = 12;
 		this.history = [];
+		this.energy = '';
 		this.shape = 'auto';
 		this.align = 'end';
 	}
@@ -85,15 +97,20 @@ export class HexPower extends EriaWidget {
 		const data = this.history.slice(-this.count);
 		const now = data.at(-1);
 		const value = now === undefined ? '–' : this.#kw(now);
+		const power = this.property ?? 'power';
+		const detail = this.#detail.dialog({ kicker: t('histPower'), value, sub: '', level: 0 }, [power, this.energy].filter(Boolean), {
+			[power]: { unit: 'W', ...this.schemas[power], title: t('histPower') },
+			[this.energy]: { unit: 'Wh', ...this.schemas[this.energy], title: t('histEnergy') }
+		});
 		if (this.#narrow.isChip(this.shape)) {
-			return html`<span class="chip"><span class="lbl">${this.label}</span> ${value}</span>`;
+			return html`${this.#detail.wrap(html`<span class="chip"><span class="lbl">${this.label}</span> ${value}${this.#detail.chevron()}</span>`)}${detail}`;
 		}
 		const max = Math.max(...data, 1);
 		const alt =
 			now === undefined ? '' : t('powerTrend', { min: this.#kw(Math.min(...data)), max: this.#kw(Math.max(...data)), now: value });
 		const h = 36;
-		return html`<div class="col">
-			<span class="cap">${this.label}</span>
+		return html`${this.#detail.wrap(html`<span class="col">
+			<span class="cap">${this.label}${this.#detail.chevron()}</span>
 			<svg class="bars" style="--n:${this.count}" viewBox="0 0 ${this.count * 8 - 3} ${h}" role="img" aria-label=${alt}>
 				${data.map((w, i) => {
 					const bh = Math.max(2, Math.round((w / max) * h));
@@ -102,6 +119,6 @@ export class HexPower extends EriaWidget {
 				})}
 			</svg>
 			<span class="kw">${value}</span>
-		</div>`;
+		</span>`)}${detail}`;
 	}
 }
