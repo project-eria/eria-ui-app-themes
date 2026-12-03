@@ -738,8 +738,13 @@ export class HexDevice extends EriaWidget {
 		return [];
 	}
 
+	/** A read-only property element (the app gives its `schema`) is a pure state: no command. */
+	protected get locked() {
+		return super.locked || this.schema?.readOnly === true;
+	}
+
 	#items(): RadialItem[] {
-		const items = this.radial();
+		const items = this.schema?.readOnly === true ? [] : this.radial();
 		if (this.details) items.push({ at: 'll', label: m.details(), icon: 'information-outline', run: () => this.dialog('detail')?.showModal() });
 		return items;
 	}
