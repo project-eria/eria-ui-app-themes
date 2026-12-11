@@ -1,0 +1,81 @@
+# Release of a theme (AUTH-DESIGN §0), on a pushed tag <id>-vX.Y.Z
+# (hex-v0.17.0). It publishes a GitHub release with:
+#   <id>.tar        the built theme (dist/<id>), as scripts/pack-theme.sh of
+#                   eria-ui-app packs it
+#   <id>.tar.sig    its minisign signature by the update key: the app refuses
+#                   a theme without it
+#   checksums.txt   SHA-256 of both
+name: Release
+
+on:
+  push:
+    tags: ["*-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: release
+    outputs:
+      theme: ${{ steps.tag.outputs.theme }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag matches the theme version
+        id: tag
+        run: |
+          theme=${GITHUB_REF_NAME%-v*}
+          version=$(jq -r .version "themes/$theme/theme.json")
+          [ "$theme-v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::tag $GITHUB_REF_NAME but themes/$theme/theme.json says $version"; exit 1; }
+          echo "theme=$theme" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install
+        run: |
+          npm install -g "$(jq -r .packageManager package.json)" @tauri-apps/cli@2.12.3
+          pnpm install --frozen-lockfile
+      - name: Build and test
+        run: |
+          pnpm test
+          pnpm build
+          mkdir -p "$RUNNER_TEMP/dist"
+          tar --format ustar -C "dist/$THEME" -cf "$RUNNER_TEMP/dist/$THEME.tar" .
+        env:
+          THEME: ${{ steps.tag.outputs.theme }}
+      # The update key only here: signing.
+      - name: Sign
+        working-directory: ${{ runner.temp }}/dist
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          THEME: ${{ steps.tag.outputs.theme }}
+        run: |
+          tauri signer sign "$THEME.tar"
+          test -s "$THEME.tar.sig"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: theme
+          path: ${{ runner.temp }}/dist/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -- * > checksums.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "" -- *
