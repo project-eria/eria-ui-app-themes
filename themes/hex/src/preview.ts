@@ -4,14 +4,16 @@ import { backdropStyles } from './backdrop';
 /**
  * Preview of a widget for the app's panels (THEMES.md, Preview: settings of an
  * element, « Ajouter »): the widget as the page types draw it, in its cell on
- * the Nuit backdrop, with the element's pending options. The app makes it
+ * the Nuit backdrop, with the element's pending options; `compact` (the
+ * « Ajouter » window shows many at once) is the cell alone, small. The app makes it
  * inert; it is decoration of the panel, the panel's fields carry the meaning.
  */
 export class HexPreview extends LitElement {
 	static properties = {
 		element: { attribute: false },
 		terminal: {},
-		layout: {}
+		layout: {},
+		compact: { type: Boolean, reflect: true }
 	};
 
 	static styles = [
@@ -34,12 +36,27 @@ export class HexPreview extends LitElement {
 			.cell > * {
 				--eria-hex-size: 8.5rem;
 			}
+			/* Many at once: the cell alone, a little above the smallest the nest draws (5.5rem). */
+			:host([compact]) {
+				display: block;
+				inline-size: auto;
+				min-block-size: 0;
+				padding: 0;
+				background: none;
+			}
+			:host([compact])::before {
+				display: none;
+			}
+			:host([compact]) .cell > * {
+				--eria-hex-size: 6.5rem;
+			}
 		`
 	];
 
 	declare element: ThemeElement | undefined;
 	declare terminal: string;
 	declare layout: string;
+	declare compact: boolean;
 
 	#drawn: HTMLElement | undefined;
 
