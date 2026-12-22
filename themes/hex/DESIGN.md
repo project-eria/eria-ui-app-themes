@@ -98,6 +98,10 @@ gets one of four aspects. Built in 0.10.0: one list per state, « Signaler · <s
   images are clipped by `HEX_SHAPE` (CSS `shape()`), with the sharp `HEX_CLIP` as fallback
   where `shape()` is unknown; the sign-in page does the same in `login.css`.
 
+## Columns beside the nest (mockup 2026-12-22)
+
+Rectangular widgets (format `rect`), left and right of the nest, for what is read rather than commanded: clock, reading, small chart, consumption, water of the day, wind, camera. Neutral like the rest at rest. Without a frame by default, set per widget (« Cadre »: surface and thin outline). Touching one opens its detail, or a page (« Au toucher »). A column is limited by its height, not by a number of widgets.
+
 ## Control hexagon (board 2026-11-25; built)
 
 Built in steps: 1. display (HexDevice `gauge()`: light, switch, shutter — fill, set point line

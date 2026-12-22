@@ -1,5 +1,5 @@
 import { LitElement, css, getLocale, html } from '/_sdk/eria-widgets.js';
-import { NarrowController, sideStyles, type SideAlign, type SideShape } from './side';
+import { NarrowController, chevron, pageLink, sideProperties, sideStyles, type SideAlign, type SideShape } from './side';
 
 /**
  * Time and date beside the nest. Refreshed every 15 s and never announced
@@ -7,9 +7,10 @@ import { NarrowController, sideStyles, type SideAlign, type SideShape } from './
  * a few times only (SC 2.2.2, --eria-hex-loops).
  */
 export class HexClock extends LitElement {
+	static side = true;
+
 	static properties = {
-		shape: { reflect: true },
-		align: { reflect: true },
+		...sideProperties,
 		now: { attribute: false },
 		tick: { state: true }
 	};
@@ -18,7 +19,7 @@ export class HexClock extends LitElement {
 		sideStyles,
 		css`
 			.time {
-				font-size: clamp(2.5rem, 5.5vw, 5rem);
+				font-size: 3.6rem;
 				font-weight: 600;
 				line-height: 1;
 				letter-spacing: 0.02em;
@@ -27,6 +28,9 @@ export class HexClock extends LitElement {
 			.date {
 				font-size: 1rem;
 				color: var(--eria-muted, GrayText);
+			}
+			.date {
+				display: block;
 			}
 			.date::first-letter {
 				text-transform: uppercase;
@@ -53,6 +57,9 @@ export class HexClock extends LitElement {
 
 	declare shape: SideShape;
 	declare align: SideAlign;
+	declare framed: boolean;
+	/** Id of the page it opens, '' for none. */
+	declare page: string;
 	/** Fixed time (stories, tests); the clock runs when unset. */
 	declare now?: Date;
 	declare tick: number;
@@ -64,6 +71,8 @@ export class HexClock extends LitElement {
 		super();
 		this.shape = 'auto';
 		this.align = 'start';
+		this.framed = false;
+		this.page = '';
 		this.tick = 0;
 	}
 
@@ -85,9 +94,10 @@ export class HexClock extends LitElement {
 		const time = html`<time class="time" datetime=${now.toISOString()}
 			>${hh}<span class="colon" aria-hidden="true">:</span><span class="vh">:</span>${mm}</time
 		>`;
-		if (this.#narrow.isChip(this.shape)) {
-			return html`<span class="chip">${hh}:${mm} <span class="lbl">${date}</span></span>`;
-		}
-		return html`<div class="col">${time}<span class="date">${date}</span><span class="rule" aria-hidden="true"></span></div>`;
+		const more = this.page ? chevron() : '';
+		const content = this.#narrow.isChip(this.shape)
+			? html`<span class="chip">${hh}:${mm} <span class="lbl">${date}</span>${more}</span>`
+			: html`<span class="col">${time}<span class="date">${date}${more}</span><span class="rule" aria-hidden="true"></span></span>`;
+		return this.page ? pageLink(this, this.page, content) : content;
 	}
 }

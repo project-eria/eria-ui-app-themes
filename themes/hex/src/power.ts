@@ -1,7 +1,7 @@
-import { EriaWidget, css, html, svg, type PropertyValues } from '/_sdk/eria-widgets.js';
+import { css, html, svg, type PropertyValues } from '/_sdk/eria-widgets.js';
 import { detailStyles } from './detail';
 import { t } from './i18n';
-import { NarrowController, SideDetail, formatNumber, sideStyles, withUnit, type SideAlign, type SideShape } from './side';
+import { HexSide, SidePast, formatNumber, sideStyles, withUnit } from './side';
 
 /**
  * Power drawn by the house: the last readings as bars and the current value
@@ -11,19 +11,19 @@ import { NarrowController, SideDetail, formatNumber, sideStyles, withUnit, type 
  * with the history of the power and of `energy` (the meter's index in Wh),
  * when one is recorded.
  */
-export class HexPower extends EriaWidget {
+export class HexPower extends HexSide {
+	static caption = () => t('consumption');
+
 	static properties = {
-		...EriaWidget.properties,
+		...HexSide.properties,
 		count: { type: Number },
 		history: { attribute: false },
-		energy: {},
-		shape: { reflect: true },
-		align: { reflect: true }
+		energy: {}
 	};
 
 	static styles = [
-		sideStyles,
 		detailStyles,
+		sideStyles,
 		css`
 			:host {
 				--cat: var(--eria-cat-energy, currentColor);
@@ -61,11 +61,9 @@ export class HexPower extends EriaWidget {
 	declare history: number[];
 	/** The meter's index (Wh) of the same Thing, offered as « Énergie » in the history; '' for none. */
 	declare energy: string;
-	declare shape: SideShape;
-	declare align: SideAlign;
 
-	#narrow = new NarrowController(this);
-	#detail = new SideDetail(this);
+	/** The last hour, so that the bars are there from the start; else the readings as they come. */
+	#past = new SidePast(this, () => [{ thing: this.thing, property: this.property }], () => ({ from: Math.floor(Date.now() / 1000) - 3600, maxPoints: this.count }));
 	#last?: unknown;
 
 	constructor() {
@@ -75,7 +73,6 @@ export class HexPower extends EriaWidget {
 		this.count = 12;
 		this.history = [];
 		this.energy = '';
-		this.shape = 'auto';
 		this.align = 'end';
 	}
 
@@ -89,36 +86,38 @@ export class HexPower extends EriaWidget {
 		}
 	}
 
+	/** Watts or volt-amperes (Linky's PAPP), in thousands. */
 	#kw(w: number) {
-		return withUnit(formatNumber(w / 1000, 1), 'kW');
+		return withUnit(formatNumber(w / 1000, 1), `k${this.schema?.unit || 'W'}`);
 	}
 
 	protected render() {
-		const data = this.history.slice(-this.count);
-		const now = data.at(-1);
+		const live = this.history.slice(-this.count);
+		const now = live.at(-1);
+		const past = (this.#past.series[0]?.points ?? []).map((p) => p[3]);
+		const data = past.length && now !== undefined ? [...past.slice(1 - this.count), now] : live;
 		const value = now === undefined ? '–' : this.#kw(now);
 		const power = this.property ?? 'power';
-		const detail = this.#detail.dialog({ kicker: t('histPower'), value, sub: '', level: 0 }, [power, this.energy].filter(Boolean), {
-			[power]: { unit: 'W', ...this.schemas[power], title: t('histPower') },
+		const detail = this.detail.dialog({ kicker: t('histPower'), value, sub: '', level: 0 }, [power, this.energy].filter(Boolean), {
+			[power]: { unit: 'W', ...this.schema, ...this.schemas[power], title: t('histPower') },
 			[this.energy]: { unit: 'Wh', ...this.schemas[this.energy], title: t('histEnergy') }
 		});
-		if (this.#narrow.isChip(this.shape)) {
-			return html`${this.#detail.wrap(html`<span class="chip"><span class="lbl">${this.label}</span> ${value}${this.#detail.chevron()}</span>`)}${detail}`;
-		}
 		const max = Math.max(...data, 1);
 		const alt =
 			now === undefined ? '' : t('powerTrend', { min: this.#kw(Math.min(...data)), max: this.#kw(Math.max(...data)), now: value });
 		const h = 36;
-		return html`${this.#detail.wrap(html`<span class="col">
-			<span class="cap">${this.label}${this.#detail.chevron()}</span>
-			<svg class="bars" style="--n:${this.count}" viewBox="0 0 ${this.count * 8 - 3} ${h}" role="img" aria-label=${alt}>
-				${data.map((w, i) => {
-					const bh = Math.max(2, Math.round((w / max) * h));
-					const x = (this.count - data.length + i) * 8;
-					return svg`<rect class=${i === data.length - 1 ? 'now' : ''} x=${x} y=${h - bh} width="5" height=${bh} rx="1" />`;
-				})}
-			</svg>
-			<span class="kw">${value}</span>
-		</span>`)}${detail}`;
+		return this.renderSide(
+			() => html`<span class="lbl">${this.label}</span> ${value}`,
+			() => html`${this.caption()}
+				<svg class="bars" style="--n:${this.count}" viewBox="0 0 ${this.count * 8 - 3} ${h}" role="img" aria-label=${alt}>
+					${data.map((w, i) => {
+						const bh = Math.max(2, Math.round((w / max) * h));
+						const x = (this.count - data.length + i) * 8;
+						return svg`<rect class=${i === data.length - 1 ? 'now' : ''} x=${x} y=${h - bh} width="5" height=${bh} rx="1" />`;
+					})}
+				</svg>
+				<span class="kw">${value}</span>`,
+			detail
+		);
 	}
 }

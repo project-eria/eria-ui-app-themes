@@ -1,30 +1,28 @@
-import { EriaWidget, css, html, nothing } from '/_sdk/eria-widgets.js';
+import { css, html, nothing } from '/_sdk/eria-widgets.js';
 import { detailStyles } from './detail';
-import { NarrowController, SideDetail, formatNumber, sideStyles, withUnit, type SideAlign, type SideShape } from './side';
+import { HexSide, SideLinked, formatNumber, reading, sideStyles } from './side';
 
 /**
  * A reading beside the nest: caption, large value and a second line
  * ("Intérieur · 21,5° · Humidité 48 %", "Extérieur · 14° · Éclaircies").
- * Follows `property` of its Thing and, when set, `subProperty`, written into
- * `sub` where "{value}" stands ("Humidité {value} %"). Without `subProperty`,
- * `sub` is shown as is. Opens its detail, with the history of both, when
- * one is recorded.
+ * Follows `property` of its Thing. The second line is the value chosen in the
+ * settings (`linked.second`), or `subProperty` of the same Thing written into
+ * `sub` where "{value}" stands, or `sub` as is. Opens its detail, with the
+ * history, when it is recorded.
  */
-export class HexReading extends EriaWidget {
+export class HexReading extends HexSide {
 	static properties = {
-		...EriaWidget.properties,
+		...HexSide.properties,
 		unit: {},
 		digits: { type: Number },
 		sub: {},
 		subProperty: { attribute: 'sub-property' },
-		icon: {},
-		shape: { reflect: true },
-		align: { reflect: true }
+		icon: {}
 	};
 
 	static styles = [
-		sideStyles,
 		detailStyles,
+		sideStyles,
 		css`
 			:host {
 				--cat: var(--eria-cat-air, currentColor);
@@ -32,7 +30,7 @@ export class HexReading extends EriaWidget {
 		`
 	];
 
-	/** Unit shown after the value ("°" by default). */
+	/** Unit shown after the value; the property's own by default. */
 	declare unit: string;
 	/** Fraction digits (1 by default). */
 	declare digits: number;
@@ -40,21 +38,16 @@ export class HexReading extends EriaWidget {
 	declare subProperty: string;
 	/** Icon before the value (`weather`…). */
 	declare icon: string;
-	declare shape: SideShape;
-	declare align: SideAlign;
 
-	#narrow = new NarrowController(this);
-	#detail = new SideDetail(this);
+	#second = new SideLinked(this, 'second');
 
 	constructor() {
 		super();
-		this.unit = '°';
+		this.unit = '';
 		this.digits = 1;
 		this.sub = '';
 		this.subProperty = '';
 		this.icon = '';
-		this.shape = 'auto';
-		this.align = 'start';
 	}
 
 	protected watched() {
@@ -62,11 +55,12 @@ export class HexReading extends EriaWidget {
 	}
 
 	#value(): string {
-		const v = this.values[this.property ?? ''];
-		return typeof v === 'number' ? withUnit(formatNumber(v, this.digits), this.unit) : '–';
+		return reading(this.values[this.property ?? ''], this.unit ? { unit: this.unit } : this.schema, this.digits);
 	}
 
 	#sub(): string {
+		const second = this.linked?.second;
+		if (second) return `${second.label} ${reading(this.#second.value, second.schema)}`;
 		if (!this.subProperty) return this.sub;
 		const v = this.values[this.subProperty];
 		if (typeof v !== 'number' && typeof v !== 'string') return '';
@@ -77,17 +71,12 @@ export class HexReading extends EriaWidget {
 	protected render() {
 		const value = this.#value();
 		const sub = this.#sub();
-		const detail = this.#detail.dialog({ kicker: this.label, value, sub, level: 0 }, this.watched(), {
-			[this.property ?? '']: this.schema,
-			...this.schemas
-		});
-		if (this.#narrow.isChip(this.shape)) {
-			return html`${this.#detail.wrap(html`<span class="chip"><span class="lbl">${this.label}</span> ${value}${this.#detail.chevron()}</span>`)}${detail}`;
-		}
-		return html`${this.#detail.wrap(html`<span class="col">
-			<span class="cap">${this.label}${this.#detail.chevron()}</span>
-			<span class="big">${this.icon ? html`<hex-icon name=${this.icon}></hex-icon>` : nothing}${value}</span>
-			${sub ? html`<span class="muted">${sub}</span>` : nothing}
-		</span>`)}${detail}`;
+		return this.renderSide(
+			() => html`<span class="lbl">${this.label}</span> ${value}`,
+			() => html`${this.caption()}
+				<span class="big">${this.icon ? html`<hex-icon name=${this.icon}></hex-icon>` : nothing}${value}</span>
+				${sub ? html`<span class="muted">${sub}</span>` : nothing}`,
+			this.detail.dialog({ kicker: this.label, value, sub, level: 0 }, this.watched(), { [this.property ?? '']: this.schema, ...this.schemas })
+		);
 	}
 }

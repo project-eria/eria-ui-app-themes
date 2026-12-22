@@ -150,7 +150,25 @@ const texts = {
 		histGaugeAlt: '{name} : de {min} à {max}, le plus haut le {top}',
 		histWinds: 'N NE E SE S SO O NO',
 		histMostOften: 'Le plus souvent :',
-		histAngleAlt: '{name} : le plus souvent {top}'
+		histAngleAlt: '{name} : le plus souvent {top}',
+		sideLeft: 'Colonne de gauche',
+		sideRight: 'Colonne de droite',
+		sideAdd: 'Ajouter un widget',
+		sideFull: 'Colonne pleine',
+		sideAddLeft: 'Ajouter à gauche du nid',
+		sideAddRight: 'Ajouter à droite du nid',
+		sideChosen: '« {name} » choisi : déplacez-le ou réglez-le.',
+		sideUp: 'Monter',
+		sideDown: 'Descendre',
+		sideOther: 'Passer de l’autre côté',
+		sideMoved: '« {name} » : {side}, place {n}.',
+		live: 'En direct',
+		wind: 'Vent',
+		winds: 'Nord, Nord-est, Est, Sud-est, Sud, Sud-ouest, Ouest, Nord-ouest',
+		waterToday: 'Eau aujourd’hui',
+		waterCold: 'Froide',
+		waterHot: 'Chaude',
+		sparkSpan: '24 h · de {min} à {max}'
 	},
 	en: {
 		on: 'On',
@@ -299,7 +317,25 @@ const texts = {
 		histGaugeAlt: '{name}: from {min} to {max}, highest on {top}',
 		histWinds: 'N NE E SE S SW W NW',
 		histMostOften: 'Most often:',
-		histAngleAlt: '{name}: most often {top}'
+		histAngleAlt: '{name}: most often {top}',
+		sideLeft: 'Left column',
+		sideRight: 'Right column',
+		sideAdd: 'Add a widget',
+		sideFull: 'Column full',
+		sideAddLeft: 'Add to the left of the nest',
+		sideAddRight: 'Add to the right of the nest',
+		sideChosen: '“{name}” chosen: move it or set it.',
+		sideUp: 'Move up',
+		sideDown: 'Move down',
+		sideOther: 'Move to the other side',
+		sideMoved: '“{name}”: {side}, place {n}.',
+		live: 'Live',
+		wind: 'Wind',
+		winds: 'North, North-east, East, South-east, South, South-west, West, North-west',
+		waterToday: 'Water today',
+		waterCold: 'Cold',
+		waterHot: 'Hot',
+		sparkSpan: '24 h · from {min} to {max}'
 	}
 };
 

@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, widget, type PropertyValues, type ThemeElement } from '/_sdk/eria-widgets.js';
 import { backdropStyles } from './backdrop';
+import { dressSide, sideClass } from './side';
 
 /**
  * Preview of a widget for the app's panels (THEMES.md, Preview: settings of an
@@ -50,6 +51,10 @@ export class HexPreview extends LitElement {
 			:host([compact]) .cell > * {
 				--eria-hex-size: 6.5rem;
 			}
+			/* A widget of the columns beside the nest: their width. */
+			.cell.side {
+				inline-size: 13.625rem;
+			}
 		`
 	];
 
@@ -72,9 +77,10 @@ export class HexPreview extends LitElement {
 		const e = this.element;
 		if (e?.spec && this.#drawn?.localName === e.spec.tag) Object.assign(this.#drawn, e.spec.props);
 		else this.#drawn = e ? widget(e) : undefined;
+		if (e && this.#drawn && sideClass(e)) dressSide(this.#drawn, e, { shape: 'column', align: 'start' });
 	}
 
 	protected render() {
-		return this.#drawn ? html`<div class="cell">${this.#drawn}</div>` : nothing;
+		return this.#drawn ? html`<div class=${this.element && sideClass(this.element) ? 'cell side' : 'cell'}>${this.#drawn}</div>` : nothing;
 	}
 }

@@ -327,7 +327,7 @@ export class HexCamera extends HexDevice {
 
 	// --- detail: the full image while it is open, unless paused ---
 
-	#openFull() {
+	protected openFull() {
 		this.paused = false;
 		this.#followFull();
 		this.dialog('detail')?.showModal();
@@ -388,12 +388,18 @@ export class HexCamera extends HexDevice {
 		</dialog>`;
 	}
 
-	protected render() {
+	/** What there is to show: the image if the person may see it, and one state in words
+	 * (under the name when there is no image: no time to set beside it). */
+	protected look() {
 		const denied = !!this.can && !this.can.read?.includes('latest');
 		const image = denied ? '' : jpeg(this.values.latest);
 		const time = clock(this.#latestAt);
-		// One state in words, under the name when there is no image (no time to set beside it).
 		const state = denied ? t('camDenied') : !this.online ? t('camOfflineAt', { time: time || '—' }) : image ? time : t('camNoImage');
+		return { denied, image, time, state };
+	}
+
+	protected render() {
+		const { denied, image, time, state } = this.look();
 		// The padlock says the image is closed to this person; `viewonly` (no command
 		// granted) is the usual case of a camera, whose only command is a snapshot.
 		const locked = denied;
@@ -407,7 +413,7 @@ export class HexCamera extends HexDevice {
 					aria-haspopup=${this.selectable ? nothing : 'dialog'}
 					aria-pressed=${this.selectable ? (this.chosen ? 'true' : 'false') : nothing}
 					?disabled=${denied}
-					@click=${() => (this.selectable ? this.dispatchEvent(new CustomEvent('hex-pick', { bubbles: true, composed: true })) : this.#openFull())}
+					@click=${() => (this.selectable ? this.dispatchEvent(new CustomEvent('hex-pick', { bubbles: true, composed: true })) : this.openFull())}
 				>
 					${image ? html`<img class="shot" src=${image} alt="" />` : nothing}
 					<span class="shade" aria-hidden="true"></span>

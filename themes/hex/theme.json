@@ -1,7 +1,7 @@
 {
 	"id": "hex",
 	"name": "Hex",
-	"version": "0.19.0",
+	"version": "0.20.0",
 	"sdk": 3,
 	"entry": "index.js",
 	"login": "login.css",
@@ -83,7 +83,63 @@
 			"formats": ["hex"]
 		},
 		{ "tag": "hex-nav", "name": { "fr": "Lien", "en": "Link" }, "accepts": [{ "app": "navigation" }], "formats": ["hex"] },
-		{ "tag": "hex-nav-group", "name": { "fr": "Groupe de liens", "en": "Group of links" }, "accepts": [{ "app": "navigation-group" }], "formats": ["hex"] }
+		{ "tag": "hex-nav-group", "name": { "fr": "Groupe de liens", "en": "Group of links" }, "accepts": [{ "app": "navigation-group" }], "formats": ["hex"] },
+		{
+			"tag": "hex-clock",
+			"name": { "fr": "Horloge", "en": "Clock" },
+			"description": { "fr": "Heure et date.", "en": "Time and date." },
+			"accepts": [{ "app": "clock" }],
+			"options": ["frame", "go"],
+			"formats": ["rect"]
+		},
+		{
+			"tag": "hex-reading",
+			"name": { "fr": "Relevé", "en": "Reading" },
+			"description": { "fr": "La valeur en grand, une deuxième ligne au choix.", "en": "The value large, a second line of your choice." },
+			"accepts": [{ "property": "number" }, { "property": "integer" }],
+			"options": ["second", "frame", "touch"],
+			"formats": ["rect"]
+		},
+		{
+			"tag": "hex-spark",
+			"name": { "fr": "Mini-graphique", "en": "Small chart" },
+			"description": { "fr": "La valeur et sa courbe sur 24 h.", "en": "The value and its curve over 24 h." },
+			"accepts": [{ "property": "number" }, { "property": "integer" }],
+			"options": ["frame", "touch"],
+			"formats": ["rect"]
+		},
+		{
+			"tag": "hex-power",
+			"name": { "fr": "Consommation", "en": "Consumption" },
+			"description": { "fr": "La puissance et ses dernières mesures en barres.", "en": "The power and its last readings as bars." },
+			"accepts": [{ "property": "number", "unit": ["W", "VA"] }, { "property": "integer", "unit": ["W", "VA"] }],
+			"options": ["frame", "touch"],
+			"formats": ["rect"]
+		},
+		{
+			"tag": "hex-water",
+			"name": { "fr": "Eau du jour", "en": "Water today" },
+			"description": { "fr": "Ce qu’un compteur a compté depuis minuit, froide et chaude.", "en": "What a meter counted since midnight, cold and hot." },
+			"accepts": [{ "property": "number", "unit": ["l", "m³"] }, { "property": "integer", "unit": ["l", "m³"] }],
+			"options": ["hot", "frame", "touch"],
+			"formats": ["rect"]
+		},
+		{
+			"tag": "hex-wind",
+			"name": { "fr": "Vent", "en": "Wind" },
+			"description": { "fr": "Force et direction, sur une petite boussole.", "en": "Force and direction, on a small compass." },
+			"accepts": [{ "service": "WindgaugeSensor" }],
+			"options": ["frame", "touch"],
+			"formats": ["rect"]
+		},
+		{
+			"tag": "hex-side-camera",
+			"name": { "fr": "Caméra", "en": "Camera" },
+			"description": { "fr": "Image en direct, plein écran au toucher.", "en": "Live image, full screen on tap." },
+			"accepts": [{ "service": "Camera" }],
+			"options": ["frame", "touch"],
+			"formats": ["rect"]
+		}
 	],
 	"options": {
 		"theme": {},
@@ -110,6 +166,39 @@
 			"page": { "default": "" },
 			"pages": { "default": [] },
 			"choices": { "default": null },
+			"second": {
+				"default": "",
+				"label": { "fr": "Deuxième ligne", "en": "Second line" },
+				"kind": "property",
+				"choices": [{ "value": "", "label": { "fr": "Aucune", "en": "None" } }]
+			},
+			"hot": {
+				"default": "",
+				"label": { "fr": "Compteur d’eau chaude", "en": "Hot water meter" },
+				"kind": "property",
+				"unit": ["l", "m³"],
+				"choices": [{ "value": "", "label": { "fr": "Aucun", "en": "None" } }]
+			},
+			"frame": {
+				"default": "",
+				"label": { "fr": "Cadre", "en": "Frame" },
+				"choices": [
+					{ "value": "", "label": { "fr": "Sans", "en": "Without" } },
+					{ "value": "on", "label": { "fr": "Avec", "en": "With" } }
+				]
+			},
+			"touch": {
+				"default": "",
+				"label": { "fr": "Au toucher", "en": "On tap" },
+				"kind": "page",
+				"choices": [{ "value": "", "label": { "fr": "Ouvrir le détail", "en": "Open the detail" } }]
+			},
+			"go": {
+				"default": "",
+				"label": { "fr": "Au toucher", "en": "On tap" },
+				"kind": "page",
+				"choices": [{ "value": "", "label": { "fr": "Rien", "en": "Nothing" } }]
+			},
 			"zone": {
 				"default": "room",
 				"label": { "fr": "Place", "en": "Place" },

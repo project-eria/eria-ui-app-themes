@@ -209,7 +209,7 @@ export const detailStyles = css`
 		position: absolute;
 		overflow: visible;
 	}
-	.big {
+	.hero .big {
 		inset: 0;
 		inline-size: 100%;
 		block-size: 100%;

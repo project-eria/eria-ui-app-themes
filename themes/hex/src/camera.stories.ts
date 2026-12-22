@@ -2,26 +2,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from '/_sdk/eria-widgets.js';
 import type { ThemeElement } from '/_sdk/eria-widgets.js';
 import './index';
-import { mockThing, type MockThing } from './mock-thing';
-
-/** A fake camera picture (JPEG, base64 without its prefix): a sky, a ground, the time. */
-function picture(hue: number, width = 640, label = ''): string {
-	const c = document.createElement('canvas');
-	c.width = width;
-	c.height = Math.round((width * 9) / 16);
-	const g = c.getContext('2d')!;
-	const sky = g.createLinearGradient(0, 0, 0, c.height);
-	sky.addColorStop(0, `hsl(${hue} 30% 45%)`);
-	sky.addColorStop(1, `hsl(${hue} 25% 15%)`);
-	g.fillStyle = sky;
-	g.fillRect(0, 0, c.width, c.height);
-	g.fillStyle = `hsl(${hue + 40} 25% 25%)`;
-	g.fillRect(0, c.height * 0.62, c.width, c.height);
-	g.fillStyle = 'rgb(255 255 255 / 0.85)';
-	g.font = `${Math.round(width / 22)}px system-ui`;
-	g.fillText(`${label} ${new Date().toLocaleTimeString()}`, width * 0.04, width * 0.07);
-	return c.toDataURL('image/jpeg', 0.8).split(',')[1];
-}
+import { mockThing, picture, type MockThing } from './mock-thing';
 
 /** A camera Thing whose images change every second, like gateway-reolink while observed. */
 function camera(name: string, hue: number): MockThing {

@@ -8,6 +8,10 @@ import { HexNotices } from './notices';
 import { HexToasts } from './toasts';
 import { HexPower } from './power';
 import { HexReading } from './reading';
+import { HexSideCamera } from './side-camera';
+import { HexSpark } from './spark';
+import { HexWater } from './water';
+import { HexWind } from './wind';
 import { HexFan } from './fan';
 import { HexLight } from './light';
 import { HexRow } from './row';
@@ -47,6 +51,10 @@ const elements = {
 	'hex-clock': HexClock,
 	'hex-reading': HexReading,
 	'hex-power': HexPower,
+	'hex-side-camera': HexSideCamera,
+	'hex-spark': HexSpark,
+	'hex-water': HexWater,
+	'hex-wind': HexWind,
 	'hex-notices': HexNotices,
 	'hex-toasts': HexToasts,
 	'hex-history': HexHistory
@@ -77,6 +85,10 @@ export * from './detail';
 export { HexClock } from './clock';
 export { HexReading } from './reading';
 export { HexPower } from './power';
+export { HexSideCamera } from './side-camera';
+export { HexSpark } from './spark';
+export { HexWater } from './water';
+export { HexWind } from './wind';
 export { HexNotices } from './notices';
 export { NARROW, type SideAlign, type SideShape } from './side';
 export * from './geometry';
@@ -98,6 +110,10 @@ declare global {
 		'hex-clock': HexClock;
 		'hex-reading': HexReading;
 		'hex-power': HexPower;
+		'hex-side-camera': HexSideCamera;
+		'hex-spark': HexSpark;
+		'hex-water': HexWater;
+		'hex-wind': HexWind;
 		'hex-notices': HexNotices;
 		'hex-nest': HexNest;
 		'hex-room': HexRoom;

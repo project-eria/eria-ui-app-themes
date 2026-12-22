@@ -15,8 +15,9 @@ import { t } from './i18n';
 import { range, type Period } from './period';
 import { formatNumber, withUnit } from './side';
 
-/** Wh are shown as kWh (Linky); other units as they come. */
-function scaled(unit: string): { unit: string; factor: number } {
+/** Wh are shown as kWh (Linky), m/s as km/h (the wind); other units as they come. */
+export function scaled(unit: string): { unit: string; factor: number } {
+	if (unit === 'm/s') return { unit: 'km/h', factor: 1 / 3.6 };
 	// ponytail: always kilo, as the house's meter; a small appliance in W would read « 0,06 kW ».
 	return ['Wh', 'W', 'VA'].includes(unit) ? { unit: `k${unit}`, factor: 1000 } : { unit, factor: 1 };
 }
