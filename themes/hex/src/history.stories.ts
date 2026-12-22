@@ -4,7 +4,7 @@ import './index';
 import { mockThing } from './mock-thing';
 
 /** A Thing whose properties service-history records: a counter (Wh index) and gauges. */
-function recordedThing(id: string, values: Record<string, unknown>, kinds: Record<string, 'gauge' | 'counter'>, scale: Record<string, number> = {}) {
+function recordedThing(id: string, values: Record<string, unknown>, kinds: Record<string, NonNullable<HistorySeries['kind']>>, scale: Record<string, number> = {}) {
 	const thing = mockThing(id, values);
 	thing.recorded = async () => Object.keys(kinds);
 	thing.history = async (properties, from, to = Math.floor(Date.now() / 1000), maxPoints = 500) =>
@@ -16,6 +16,8 @@ function recordedThing(id: string, values: Record<string, unknown>, kinds: Recor
 			for (let t = from, i = 0; t < to; t += step, i++) {
 				const wave = Math.sin((t / 86400) * 2 * Math.PI - 2);
 				if (kinds[property] === 'counter') points.push([t, 117_000_000 + i * 400 * (step / 3600), 400 * (step / 3600) * (1 + 0.3 * wave)]);
+				// A wind around the north, that turns with the hours.
+				else if (kinds[property] === 'angle') points.push([t, (360 + 50 * wave + 25 * Math.sin(i * 2.4)) % 360]);
 				else {
 					const k = scale[property] ?? 1;
 					const avg = (5 + 2.5 * wave) * k;
@@ -53,6 +55,19 @@ export const Consumption: StoryObj = {
 			icon="energy"
 			.schema=${{ type: 'number', unit: 'Wh', readOnly: true }}
 			.thing=${recordedThing('urn:eria:story:tic', { indexBase: 117_524_000 }, { indexBase: 'counter' })}
+		></hex-value>`
+};
+
+/** A direction (wind): points on a compass axis, never a line across the north. */
+export const Vent: StoryObj = {
+	render: () =>
+		html`<hex-value
+			label="Direction du vent"
+			property="windAngle"
+			category="air"
+			icon="air"
+			.schema=${{ type: 'integer', unit: '°', readOnly: true }}
+			.thing=${recordedThing('urn:eria:story:vent', { windAngle: 350 }, { windAngle: 'angle' })}
 		></hex-value>`
 };
 

@@ -2,12 +2,14 @@
 // the values service-history recorded for its properties, as a chart, a
 // summary sentence and a table. A counter (index) shows what was used per
 // hour / day / week as bars; a gauge (temperature, power) its average as a
-// line in its min–max band. Shown only when at least one property is recorded
+// line in its min–max band; an angle (wind direction) its mean as points, since a
+// line would cross the chart between 350° and 10°. Shown only when at least one property is recorded
 // and the person may read it (service-history checks their rights).
 import Highcharts from 'highcharts/esm/highcharts.js';
 import 'highcharts/esm/highcharts-more.js'; // arearange (the min–max band)
 import { LitElement, css, getLocale, html, nothing, propertyName, type HistorySeries, type PropertyValues } from '/_sdk/eria-widgets.js';
 import type { ThingHandle } from './base';
+import { mostOften, sector } from './compass';
 import { detailStyles } from './detail';
 import { t } from './i18n';
 import { range, type Period } from './period';
@@ -135,6 +137,12 @@ export class HexHistory extends LitElement {
 				border: 2px dashed var(--cat);
 				box-sizing: border-box;
 			}
+			.legend i.dot {
+				inline-size: 0.6rem;
+				block-size: 0.6rem;
+				vertical-align: 0;
+				border-radius: 50%;
+			}
 			.legend i.line {
 				block-size: 3px;
 				vertical-align: 0.2rem;
@@ -219,7 +227,7 @@ export class HexHistory extends LitElement {
 		const w = range(this.period, this.back);
 		try {
 			const [s] = (await this.thing!.history!([this.chosen], w.from, w.to, w.maxPoints)) ?? [];
-			const gauge = s?.kind === 'gauge' && w.gauge;
+			const gauge = s && s.kind !== 'counter' && w.gauge;
 			const got = gauge ? ((await this.thing!.history!([this.chosen], w.from, w.to, w.gauge as number)) ?? [])[0] : s;
 			// A counter is compared with the same span just before.
 			let previous: number | undefined;
@@ -251,8 +259,14 @@ export class HexHistory extends LitElement {
 	}
 
 	#fmt(v: number, digits = 1) {
+		if (this.series?.kind === 'angle') return `${this.#winds()[sector(v)]} (${formatNumber(v, 0)}°)`;
 		const { unit, factor } = this.#unit();
 		return withUnit(formatNumber(v / factor, digits), unit);
+	}
+
+	/** The eight winds, from the north clockwise. */
+	#winds() {
+		return t('histWinds').split(' ');
 	}
 
 	/** The time of a bucket: an hour for « 24 h », a day otherwise. */
@@ -283,6 +297,10 @@ export class HexHistory extends LitElement {
 				alt: t('histUsedAlt', { name: this.#name(this.chosen), total: this.#fmt(total), most: this.#when(most[0]), max: this.#fmt(most[2]) })
 			};
 		}
+		if (this.series!.kind === 'angle') {
+			const top = this.#winds()[mostOften(rows.map((r) => r[1]))];
+			return { text: html`${t('histMostOften')} <strong>${top}</strong>`, alt: t('histAngleAlt', { name: this.#name(this.chosen), top }) };
+		}
 		const min = Math.min(...rows.map((r) => r[1]));
 		const max = Math.max(...rows.map((r) => r[2]));
 		// ponytail: mean of the buckets' means, exact enough for equal buckets.
@@ -311,6 +329,8 @@ export class HexHistory extends LitElement {
 		const w = range(this.period, this.back);
 		const partial = w.to < w.end; // the last bucket is still going on
 		const counter = this.series!.kind === 'counter';
+		const angle = this.series!.kind === 'angle';
+		const winds = this.#winds();
 		const series: Highcharts.SeriesOptionsType[] = counter
 			? [
 					{
@@ -326,10 +346,23 @@ export class HexHistory extends LitElement {
 						borderWidth: 0
 					}
 				]
-			: [
-					{ type: 'arearange', name: t('histBand'), data: rows.map((r) => [ms(r), r[1] / factor, r[2] / factor]), color: cat, fillOpacity: 0.25, lineWidth: 0 },
-					{ type: 'line', name: t('histAvg'), data: rows.map((r) => [ms(r), r[3] / factor]), color: cat, lineWidth: 3, marker: { enabled: false } }
-				];
+			: angle
+				? [
+						// A line without its stroke: unlike a scatter, it shares the tooltip of the others.
+						{
+							type: 'line',
+							name: t('histAvg'),
+							data: rows.map((r) => [ms(r), r[1]]),
+							color: cat,
+							lineWidth: 0,
+							marker: { enabled: true, symbol: 'circle', radius: 4 },
+							states: { hover: { lineWidthPlus: 0 } }
+						}
+					]
+				: [
+						{ type: 'arearange', name: t('histBand'), data: rows.map((r) => [ms(r), r[1] / factor, r[2] / factor]), color: cat, fillOpacity: 0.25, lineWidth: 0 },
+						{ type: 'line', name: t('histAvg'), data: rows.map((r) => [ms(r), r[3] / factor]), color: cat, lineWidth: 3, marker: { enabled: false } }
+					];
 		const tip = (ctx: unknown) => this.#tip(ctx);
 		const options: Highcharts.Options = {
 			chart: { backgroundColor: 'transparent', style: { fontFamily: 'inherit' }, spacing: [8, 4, 4, 4], animation: false },
@@ -350,8 +383,15 @@ export class HexHistory extends LitElement {
 			yAxis: {
 				title: { text: undefined },
 				gridLineColor: edge,
-				min: counter ? 0 : undefined,
-				labels: { style: { color: muted, fontSize: '0.8rem' } }
+				min: counter || angle ? 0 : undefined,
+				max: angle ? 360 : undefined,
+				tickPositions: angle ? [0, 90, 180, 270, 360] : undefined,
+				labels: {
+					style: { color: muted, fontSize: '0.8rem' },
+					formatter: function () {
+						return angle ? winds[sector(Number(this.value))] : this.axis.defaultLabelFormatter.call(this);
+					}
+				}
 			},
 			tooltip: {
 				shared: true,
@@ -392,7 +432,7 @@ export class HexHistory extends LitElement {
 		if (!this.recorded.length) return nothing;
 		const sum = this.#summary();
 		const rows = this.series?.points ?? [];
-		const counter = this.series?.kind === 'counter';
+		const kind = this.series?.kind;
 		const periods: [Period, string][] = [
 			['day', t('hist24h')],
 			['week', t('hist7d')],
@@ -430,20 +470,28 @@ export class HexHistory extends LitElement {
 					? html`<p class="sum">${sum.text}</p>
 							<div class="chart" role="img" aria-label=${sum.alt}></div>
 							<p class="legend" aria-hidden="true">
-								${counter
+								${kind === 'counter'
 									? html`<span><i></i>${t('histFull')}</span><span><i class="now"></i>${t('histNow')}</span>`
-									: html`<span><i class="line"></i>${t('histAvg')}</span><span><i class="band"></i>${t('histBand')}</span>`}
+									: kind === 'angle'
+										? html`<span><i class="dot"></i>${t('histAvg')}</span>`
+										: html`<span><i class="line"></i>${t('histAvg')}</span><span><i class="band"></i>${t('histBand')}</span>`}
 							</p>
 							<button class="btn" aria-expanded=${String(this.table)} aria-controls="rows" @click=${() => (this.table = !this.table)}>
 								${this.table ? t('histHideTable') : t('histShowTable')}
 							</button>
-							${this.table ? this.#table(rows, counter) : nothing}`
+							${this.table ? this.#table(rows, kind) : nothing}`
 					: html`<p class="sum">${t('histEmpty')}</p>`}
 		</section>`;
 	}
 
-	#table(rows: number[][], counter: boolean) {
-		const heads = counter ? [t('histUsed'), t('histIndex')] : [t('histMin'), t('histAvg'), t('histMax')];
+	#table(rows: number[][], kind: HistorySeries['kind']) {
+		// Each column: its title and where its value is in a row.
+		const columns: [string, number][] =
+			kind === 'counter'
+				? [[t('histUsed'), 2], [t('histIndex'), 1]]
+				: kind === 'angle'
+					? [[t('histAvg'), 1]]
+					: [[t('histMin'), 1], [t('histAvg'), 3], [t('histMax'), 2]];
 		return html`<div class="rows" id="rows">
 			<table>
 				<caption>
@@ -452,7 +500,7 @@ export class HexHistory extends LitElement {
 				<thead>
 					<tr>
 						<th scope="col">${t('histWhen')}</th>
-						${heads.map((h) => html`<th scope="col">${h}</th>`)}
+						${columns.map(([h]) => html`<th scope="col">${h}</th>`)}
 					</tr>
 				</thead>
 				<tbody>
@@ -460,7 +508,7 @@ export class HexHistory extends LitElement {
 						(r) =>
 							html`<tr>
 								<th scope="row">${this.#when(r[0])}</th>
-								${(counter ? [r[2], r[1]] : [r[1], r[3], r[2]]).map((v) => html`<td>${this.#fmt(v)}</td>`)}
+								${columns.map(([, i]) => html`<td>${this.#fmt(r[i])}</td>`)}
 							</tr>`
 					)}
 				</tbody>

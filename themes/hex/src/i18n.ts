@@ -147,7 +147,10 @@ const texts = {
 		histEmpty: 'Aucune valeur enregistrée sur cette période.',
 		histFailed: 'L’historique ne répond pas.',
 		histUsedAlt: '{name} : {total} sur la période, le plus le {most} avec {max}',
-		histGaugeAlt: '{name} : de {min} à {max}, le plus haut le {top}'
+		histGaugeAlt: '{name} : de {min} à {max}, le plus haut le {top}',
+		histWinds: 'N NE E SE S SO O NO',
+		histMostOften: 'Le plus souvent :',
+		histAngleAlt: '{name} : le plus souvent {top}'
 	},
 	en: {
 		on: 'On',
@@ -293,7 +296,10 @@ const texts = {
 		histEmpty: 'No value recorded over this period.',
 		histFailed: 'The history does not answer.',
 		histUsedAlt: '{name}: {total} over the period, most on {most} with {max}',
-		histGaugeAlt: '{name}: from {min} to {max}, highest on {top}'
+		histGaugeAlt: '{name}: from {min} to {max}, highest on {top}',
+		histWinds: 'N NE E SE S SW W NW',
+		histMostOften: 'Most often:',
+		histAngleAlt: '{name}: most often {top}'
 	}
 };
 
